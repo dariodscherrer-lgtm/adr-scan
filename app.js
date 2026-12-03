@@ -1,5 +1,5 @@
 // ADR Scan – App-Logik
-// Produktdaten kommen aus data/produkte.js (Variable PRODUCTS).
+// Produktdaten kommen aus produkte.js (Variable PRODUCTS).
 // Rechnung entspricht der Excel «ADR_Befoerderungspapier» (Blatt «Eingabe & Berechnung»).
 
 const DEFAULT_ADDR = "KIBAG Bauleistungen AG\nBischofszellerstrasse 311\n9212 Arnegg";
