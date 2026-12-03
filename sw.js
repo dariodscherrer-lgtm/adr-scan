@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline-fähig.
 // Nach Änderungen die Versionsnummer erhöhen, damit die Handys die neue Version laden.
-const VERSION = 'adr-scan-v5';
+const VERSION = 'adr-scan-v6';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'produkte.js', 'i18n.js', 'qrcode.js', 'html5-qrcode.min.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 

@@ -7,7 +7,7 @@ const LOCALES = { de: 'de-CH', fr: 'fr-CH', it: 'it-CH', en: 'en-GB' };
 
 const I18N = {
   // Kopf, Hauptseite
-  sub:            ['Beförderungspapier · KIBAG', 'Document de transport · KIBAG', 'Documento di trasporto · KIBAG', 'Transport document · KIBAG'],
+  sub:            ['Beförderungspapier', 'Document de transport', 'Documento di trasporto', 'Transport document'],
   load:           ['Ladung', 'Chargement', 'Carico', 'Load'],
   transport:      ['Transport', 'Transport', 'Trasporto', 'Transport'],
   vehicle:        ['Fahrzeug', 'Véhicule', 'Veicolo', 'Vehicle'],
