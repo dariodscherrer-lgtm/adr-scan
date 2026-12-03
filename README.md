@@ -3,17 +3,21 @@
 App für die Arbeiter: Gefahrgut-Gebinde scannen → Beförderungspapier (ADR 1.1.3.6) wird automatisch erstellt.
 Grundlage: Gefahrenstoffliste von Ralf (Stand 03.09.2026).
 
-## Ordner
+## Dateien
+
+Alle Dateien liegen direkt im Hauptordner (keine Unterordner):
 
 | Datei | Inhalt |
 |---|---|
 | `index.html` | Aufbau der App (Bildschirme, Knöpfe) |
 | `style.css` | Design (Farben, Abstände) – Farben oben in `:root` |
 | `app.js` | Logik: Scannen, Rechnen, Papier, Etiketten |
-| `data/produkte.js` | Produktliste aus dem Excel |
-| `lib/` | Fremd-Bibliotheken (Scanner `html5-qrcode`, QR-Generator) – nicht ändern |
+| `produkte.js` | Produktliste aus dem Excel |
+| `qrcode.js`, `html5-qrcode.min.js` | Fremd-Bibliotheken (QR-Generator, Scanner) – nicht ändern |
 | `sw.js` | Offline-Funktion |
-| `tools/excel-zu-produkte.py` | Neue Excel-Liste → `data/produkte.js` |
+| `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | App-Symbol und Name für den Home-Bildschirm |
+
+**Online:** https://dariodscherrer-lgtm.github.io/adr-scan/
 
 ## Starten in VS Code
 
@@ -34,14 +38,14 @@ git init
 git add .
 git commit -m "ADR Scan"
 git branch -M main
-git remote add origin https://github.com/DEINNAME/adr-scan.git
+git remote add origin https://github.com/dariodscherrer-lgtm/adr-scan.git
 git push -u origin main
 ```
 
 Dann auf GitHub: *Settings → Pages → Branch `main` → Save*.
-Link: `https://DEINNAME.github.io/adr-scan/` → auf dem Handy «Zum Home-Bildschirm».
+Link: `https://dariodscherrer-lgtm.github.io/adr-scan/` → auf dem Handy «Zum Home-Bildschirm».
 
-**Nach jeder Änderung:** in `sw.js` die `VERSION` erhöhen (z.B. `adr-scan-v4`), dann committen und pushen.
+**Nach jeder Änderung:** in `sw.js` die `VERSION` erhöhen (z.B. `adr-scan-v5`), dann committen und pushen.
 
 ## Rechenlogik (wie Excel)
 
