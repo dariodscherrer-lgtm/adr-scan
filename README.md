@@ -53,3 +53,9 @@ Link: `https://dariodscherrer-lgtm.github.io/adr-scan/` → auf dem Handy «Zum 
 - ADR-Menge: Liter = Netto ÷ Dichte · kg-Produkte = Netto · «Manuell Liter» = Anzahl × Liter je Gebinde
 - Punkte = ADR-Menge × Faktor (BK 1 = 50, BK 2 = 3, BK 3 = 1, BK 4 = 0)
 - ≤ 1000 Punkte → Freistellung nach 1.1.3.6 möglich; BK 4 kommt nicht aufs Papier
+
+## Sprachen
+
+- Die App startet automatisch in der Sprache des Handys (Deutsch, Französisch, Italienisch, Englisch). In den Einstellungen kann man die Sprache fest wählen.
+- Die Sprache des Beförderungspapiers ist separat: Standard in den Einstellungen, pro Transport im Feld «Sprache Beförderungspapier» änderbar, auch zweisprachig (z. B. Deutsch + Français).
+- Alle Texte stehen in `i18n.js`. ADR-Beschreibungen in anderen Sprachen können in `produkte.js` als `adr_fr`, `adr_it`, `adr_en` ergänzt werden; fehlen sie, wird die deutsche Beschreibung gedruckt.
