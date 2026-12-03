@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16171a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ADR Scan">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>ADR Scan</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></symbol>
+</svg>
+<script>const ic = (n,c='') => `<svg class="i ${c}"><use href="#i-${n}"/></svg>`;</script>
+
+<header class="appbar">
+  <div class="logo"><b>ADR</b></div>
+  <h1>ADR Scan<small>Beförderungspapier · KIBAG</small></h1>
+  <button class="iconbtn" onclick="openMenu()" aria-label="Einstellungen"><svg class="i"><use href="#i-gear"/></svg></button>
+</header>
+
+<main id="app">
+  <section class="hero" id="hero"></section>
+
+  <div class="sec"><h3>Ladung</h3><span class="cnt" id="cnt"></span></div>
+  <div class="card" id="positions"></div>
+
+  <div class="sec"><h3>Transport</h3></div>
+  <div class="card">
+    <div class="row2">
+      <div class="field"><label>Fahrzeug</label><input id="fz" placeholder="SG 123456" oninput="saveHead()" autocomplete="off"></div>
+      <div class="field"><label>Datum</label><input id="datum" type="date" oninput="saveHead()"></div>
+    </div>
+    <div class="field"><label>Lade-/Entladeort</label><input id="ort" placeholder="Baustelle, Ort" oninput="saveHead()" autocomplete="off"></div>
+  </div>
+
+  <button class="linkbtn" onclick="newTransport()"><svg class="i"><use href="#i-trash"/></svg> Neuer Transport</button>
+</main>
+
+<nav class="dock">
+  <div class="in">
+    <button class="dockbtn" onclick="openSearch()"><svg class="i"><use href="#i-search"/></svg>Suchen</button>
+    <button class="scanbtn" onclick="openScanner()"><svg class="i"><use href="#i-scan"/></svg>Scannen</button>
+    <button class="dockbtn" onclick="showPaper()"><svg class="i"><use href="#i-doc"/></svg>Papier</button>
+  </div>
+</nav>
+
+<!-- Scanner -->
+<div class="scan" id="scanOv">
+  <div class="top">
+    <button class="iconbtn" onclick="closeScanner()" aria-label="Schliessen"><svg class="i"><use href="#i-x"/></svg></button>
+    <h2>Code scannen</h2>
+  </div>
+  <div id="reader"></div>
+  <div class="bot">
+    <div class="msg" id="scanMsg">QR-Etikett oder Strichcode in den Rahmen halten</div>
+    <label class="photo"><svg class="i"><use href="#i-camera"/></svg> Foto vom Code machen
+      <input type="file" accept="image/*" capture="environment" style="display:none" onchange="scanPhoto(this)">
+    </label>
+  </div>
+</div>
+
+<!-- Suche -->
+<div class="ov" id="searchOv"><div class="sheet">
+  <div class="grab"></div>
+  <h2 id="searchTitle">Produkt suchen</h2>
+  <div class="lead" id="searchHint"></div>
+  <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="z.B. Z71, Propan, 1120" oninput="renderSearch()" autocomplete="off"></div>
+  <div class="res" id="searchList"></div>
+</div></div>
+
+<!-- Menge -->
+<div class="ov" id="addOv"><div class="sheet" id="addSheet"></div></div>
+
+<!-- Dialog -->
+<div class="ov" id="dlgOv"><div class="sheet" id="dlgSheet"></div></div>
+
+<!-- Menü -->
+<div class="ov" id="menuOv"><div class="sheet">
+  <div class="grab"></div>
+  <h2>Einstellungen</h2>
+  <button class="btn dark" onclick="showLabels()"><svg class="i"><use href="#i-qr"/></svg> QR-Etiketten drucken</button>
+  <span class="lbl">Absender</span><div class="inp"><textarea id="sAbs" rows="3" style="flex:1;border:0;background:transparent;font:inherit;font-size:15px;padding:12px 0;resize:vertical"></textarea></div>
+  <span class="lbl">Empfänger</span><div class="inp"><textarea id="sEmp" rows="3" style="flex:1;border:0;background:transparent;font:inherit;font-size:15px;padding:12px 0;resize:vertical"></textarea></div>
+  <span class="lbl">Beförderer</span><div class="inp"><textarea id="sBef" rows="3" style="flex:1;border:0;background:transparent;font:inherit;font-size:15px;padding:12px 0;resize:vertical"></textarea></div>
+  <details class="var"><summary>Gelernte Strichcodes (<span id="learnCount">0</span>) übertragen ›</summary>
+    <div class="note">Text kopieren und auf einem anderen Handy hier einfügen.</div>
+    <textarea id="learnTxt" rows="4" style="width:100%;font-size:12px;margin-top:8px;border-radius:10px;border:1px solid var(--line);padding:8px"></textarea>
+    <button class="btn ghost" style="background:#fff" onclick="importLearned()">Einfügen übernehmen</button>
+  </details>
+  <div class="note">Stammdaten: Gefahrenstoffliste Stand 03.09.2026 · <span id="nProd"></span> Produkte</div>
+  <button class="btn pri" onclick="saveSettings()">Speichern</button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Papier -->
+<div class="view" id="paperView">
+  <div class="bar">
+    <button class="iconbtn" onclick="hideView()"><svg class="i"><use href="#i-back"/></svg></button>
+    <h2>Beförderungspapier</h2>
+    <button class="btn pri" onclick="doPrint('paper')"><svg class="i"><use href="#i-print"/></svg> PDF / Drucken</button>
+  </div>
+  <div class="sheetpaper"><div id="paper"></div></div>
+</div>
+
+<!-- Etiketten -->
+<div class="view labels" id="labelView">
+  <div class="bar">
+    <button class="iconbtn" onclick="hideView()"><svg class="i"><use href="#i-back"/></svg></button>
+    <h2>QR-Etiketten</h2>
+    <button class="btn pri" onclick="doPrint('labels')"><svg class="i"><use href="#i-print"/></svg> Drucken</button>
+  </div>
+  <div class="grid" id="labelGrid"></div>
+</div>
+
+<script src="lib/qrcode.js"></script>
+<script src="lib/html5-qrcode.min.js"></script>
+<script src="data/produkte.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
