@@ -184,6 +184,10 @@ const I18N = {
   adminLink:    ['Admin-Link', 'Lien admin', 'Link admin', 'Admin link'],
   firmStats:    ['{m} Mitarbeiter · {p} Produkte', '{m} collaborateurs · {p} produits', '{m} collaboratori · {p} prodotti', '{m} staff · {p} products'],
   saveFirmAddr: ['Adressen als Firmen-Standard speichern', 'Enregistrer les adresses comme standard de l’entreprise', 'Salva gli indirizzi come standard aziendale', 'Save addresses as company default'],
+  deleteFirm:   ['Löschen', 'Supprimer', 'Elimina', 'Delete'],
+  deleteFirmQ:  ['«{x}» löschen?', 'Supprimer « {x} » ?', 'Eliminare «{x}»?', 'Delete “{x}”?'],
+  deleteFirmText:['Alle Produkte, Mitarbeiter, gelernten Codes und das Archiv dieser Firma werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden.', 'Tous les produits, collaborateurs, codes appris et l’archive de cette entreprise seront définitivement supprimés. Cette action est irréversible.', 'Tutti i prodotti, collaboratori, codici appresi e l’archivio di questa azienda verranno eliminati definitivamente. Non è reversibile.', 'All products, staff, learned codes and the archive of this company will be permanently deleted. This cannot be undone.'],
+  deleted:      ['Gelöscht', 'Supprimé', 'Eliminato', 'Deleted'],
   errGeneric:   ['Fehler: {x}', 'Erreur : {x}', 'Errore: {x}', 'Error: {x}'],
   loading:      ['Lädt …', 'Chargement …', 'Caricamento …', 'Loading …'],
 

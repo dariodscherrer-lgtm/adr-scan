@@ -348,7 +348,7 @@ async function openPaper(id) {
 async function openFirms() {
   try {
     const { data, error } = await sb.rpc('list_firms'); if (error) throw error;
-    info(`<h2>${t('firmsT', { x: data.length })}</h2><div class="mlist">${data.map(f => `<div class="mrow"><div class="t"><b>${esc(f.name)}</b><br><small>${t('firmStats', { m: f.members, p: f.products })}</small></div><button style="background:var(--bg);color:var(--ink)" onclick="superInvite('${f.id}')">${t('adminLink')}</button></div>`).join('')}</div>
+    info(`<h2>${t('firmsT', { x: data.length })}</h2><div class="mlist">${data.map(f => `<div class="mrow"><div class="t"><b>${esc(f.name)}</b><br><small>${t('firmStats', { m: f.members, p: f.products })}</small></div><button style="background:var(--bg);color:var(--ink)" onclick="superInvite('${f.id}')">${t('adminLink')}</button><button onclick="deleteFirm('${f.id}','${esc(f.name).replace(/'/g, '')}')">${t('deleteFirm')}</button></div>`).join('')}</div>
       <button class="btn pri" onclick="newFirmForm()">${t('newFirm')}</button><button class="btn ghost" onclick="closeOv('infoOv')">${t('close')}</button>`);
   } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
 }
@@ -365,6 +365,13 @@ async function createFirm() {
     showLink(inviteLink(data), 'admin');
     document.querySelector('#infoSheet .lead').innerHTML = t('firmCreated');
   } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
+}
+function deleteFirm(fid, name) {
+  dialog(t('deleteFirmQ', { x: name }), t('deleteFirmText'), t('deleteFirm'), async () => {
+    const { error } = await sb.rpc('delete_firm', { p_firm: fid });
+    if (error) { toast(errText(error).replace(/<[^>]+>/g, '')); return; }
+    toast(t('deleted')); openFirms();
+  });
 }
 async function superInvite(fid) {
   try { const { data, error } = await sb.rpc('super_admin_invite', { p_firm: fid }); if (error) throw error; showLink(inviteLink(data), 'admin'); }

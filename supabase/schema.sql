@@ -236,3 +236,14 @@ end $$;
 revoke execute on all functions in schema public from public, anon;
 grant execute on all functions in schema public to authenticated;
 grant execute on function public.invite_info(text) to anon;
+
+-- Super-Admin: Firma mit allen Daten löschen
+create or replace function public.delete_firm(p_firm uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_super() then raise exception 'not_super'; end if;
+  delete from firms where id = p_firm;   -- Produkte, Mitarbeiter, Einladungen, Codes, Archiv werden mitgelöscht (cascade)
+  return found;
+end $$;
+revoke execute on function public.delete_firm(uuid) from public, anon;
+grant execute on function public.delete_firm(uuid) to authenticated;
