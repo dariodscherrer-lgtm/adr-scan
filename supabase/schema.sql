@@ -1,0 +1,238 @@
+-- ADR Scan – Datenbank für mehrere Firmen (Supabase / Postgres)
+-- Jede Firma sieht nur ihre eigenen Daten (Row Level Security).
+-- Einmal im Supabase SQL-Editor ausführen.
+
+-- ---------- Tabellen ----------
+create table if not exists public.firms (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  address text not null default '',
+  paper_lang text not null default 'de',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.members (
+  user_id uuid primary key references auth.users on delete cascade,
+  firm_id uuid not null references public.firms on delete cascade,
+  role text not null check (role in ('admin','worker')),
+  display_name text not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists members_firm_idx on public.members(firm_id);
+
+create table if not exists public.super_admins (
+  user_id uuid primary key references auth.users on delete cascade
+);
+
+create table if not exists public.invites (
+  code text primary key,
+  firm_id uuid not null references public.firms on delete cascade,
+  role text not null check (role in ('admin','worker')),
+  single_use boolean not null default false,
+  used_count int not null default 0,
+  revoked boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists invites_firm_idx on public.invites(firm_id);
+
+create table if not exists public.products (
+  id bigint generated always as identity primary key,
+  firm_id uuid not null references public.firms on delete cascade,
+  pos int not null default 0,
+  data jsonb not null
+);
+create index if not exists products_firm_idx on public.products(firm_id);
+
+create table if not exists public.learned_codes (
+  firm_id uuid not null references public.firms on delete cascade,
+  code text not null,
+  family text not null,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  primary key (firm_id, code)
+);
+
+create table if not exists public.papers (
+  id bigint generated always as identity primary key,
+  firm_id uuid not null references public.firms on delete cascade,
+  user_id uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  vehicle text,
+  points numeric,
+  data jsonb not null
+);
+create index if not exists papers_firm_idx on public.papers(firm_id, created_at desc);
+
+-- ---------- Hilfsfunktionen ----------
+create or replace function public.my_firm() returns uuid
+language sql stable security definer set search_path = public as $$
+  select firm_id from members where user_id = auth.uid()
+$$;
+
+create or replace function public.is_firm_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists(select 1 from members where user_id = auth.uid() and role = 'admin')
+$$;
+
+create or replace function public.is_super() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists(select 1 from super_admins where user_id = auth.uid())
+$$;
+
+create or replace function public.new_code() returns text
+language sql volatile set search_path = public as $$
+  select substr(replace(gen_random_uuid()::text, '-', ''), 1, 14)
+$$;
+
+-- ---------- Zugriffsregeln ----------
+alter table public.firms         enable row level security;
+alter table public.members       enable row level security;
+alter table public.super_admins  enable row level security;
+alter table public.invites       enable row level security;
+alter table public.products      enable row level security;
+alter table public.learned_codes enable row level security;
+alter table public.papers        enable row level security;
+
+drop policy if exists firms_read on public.firms;
+create policy firms_read on public.firms for select to authenticated using (id = my_firm() or is_super());
+drop policy if exists firms_update on public.firms;
+create policy firms_update on public.firms for update to authenticated using (id = my_firm() and is_firm_admin()) with check (id = my_firm());
+
+drop policy if exists members_read on public.members;
+create policy members_read on public.members for select to authenticated using (firm_id = my_firm());
+drop policy if exists members_delete on public.members;
+create policy members_delete on public.members for delete to authenticated using (firm_id = my_firm() and is_firm_admin() and user_id <> auth.uid());
+drop policy if exists members_update_self on public.members;
+create policy members_update_self on public.members for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+-- Mitglieder dürfen nur ihren Namen ändern, nicht Rolle oder Firma
+revoke update on public.members from authenticated, anon;
+grant update (display_name) on public.members to authenticated;
+
+drop policy if exists super_read on public.super_admins;
+create policy super_read on public.super_admins for select to authenticated using (user_id = auth.uid());
+
+drop policy if exists invites_read on public.invites;
+create policy invites_read on public.invites for select to authenticated using (firm_id = my_firm() and is_firm_admin());
+drop policy if exists invites_update on public.invites;
+create policy invites_update on public.invites for update to authenticated using (firm_id = my_firm() and is_firm_admin()) with check (firm_id = my_firm());
+
+drop policy if exists products_read on public.products;
+create policy products_read on public.products for select to authenticated using (firm_id = my_firm());
+drop policy if exists products_write on public.products;
+create policy products_write on public.products for all to authenticated using (firm_id = my_firm() and is_firm_admin()) with check (firm_id = my_firm() and is_firm_admin());
+
+drop policy if exists codes_read on public.learned_codes;
+create policy codes_read on public.learned_codes for select to authenticated using (firm_id = my_firm());
+drop policy if exists codes_insert on public.learned_codes;
+create policy codes_insert on public.learned_codes for insert to authenticated with check (firm_id = my_firm());
+drop policy if exists codes_update on public.learned_codes;
+create policy codes_update on public.learned_codes for update to authenticated using (firm_id = my_firm()) with check (firm_id = my_firm());
+
+drop policy if exists papers_read on public.papers;
+create policy papers_read on public.papers for select to authenticated using (firm_id = my_firm());
+drop policy if exists papers_insert on public.papers;
+create policy papers_insert on public.papers for insert to authenticated with check (firm_id = my_firm() and user_id = auth.uid());
+
+-- ---------- Funktionen für die App ----------
+
+-- Alles, was die App nach dem Login braucht, in einem Aufruf
+create or replace function public.my_context() returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'is_super', is_super(),
+    'member', (select json_build_object('role', m.role, 'display_name', m.display_name,
+                 'firm', json_build_object('id', f.id, 'name', f.name, 'address', f.address, 'paper_lang', f.paper_lang))
+               from members m join firms f on f.id = m.firm_id where m.user_id = auth.uid())
+  )
+$$;
+
+-- Infos zu einer Einladung (auch ohne Login lesbar, nur Firmenname und Rolle)
+create or replace function public.invite_info(p_code text) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('firm', f.name, 'role', i.role)
+  from invites i join firms f on f.id = i.firm_id
+  where i.code = p_code and not i.revoked and (not i.single_use or i.used_count = 0)
+$$;
+
+-- Einladung annehmen
+create or replace function public.join_firm(p_code text, p_name text) returns json
+language plpgsql security definer set search_path = public as $$
+declare inv invites%rowtype;
+begin
+  if auth.uid() is null then raise exception 'not_logged_in'; end if;
+  select * into inv from invites where code = p_code and not revoked and (not single_use or used_count = 0) for update;
+  if not found then raise exception 'invite_invalid'; end if;
+  if inv.role = 'admin' and coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then
+    raise exception 'admin_needs_email';
+  end if;
+  insert into members (user_id, firm_id, role, display_name)
+  values (auth.uid(), inv.firm_id, inv.role, coalesce(p_name, ''))
+  on conflict (user_id) do update set firm_id = excluded.firm_id, role = excluded.role,
+    display_name = coalesce(nullif(excluded.display_name, ''), members.display_name);
+  update invites set used_count = used_count + 1 where code = inv.code;
+  return my_context();
+end $$;
+
+-- Firmen-Admin: Einladungslink erstellen (Arbeiter = mehrfach nutzbar, Admin = einmalig)
+create or replace function public.create_invite(p_role text) returns text
+language plpgsql security definer set search_path = public as $$
+declare c text;
+begin
+  if not is_firm_admin() then raise exception 'not_admin'; end if;
+  if p_role not in ('admin','worker') then raise exception 'bad_role'; end if;
+  c := new_code();
+  insert into invites (code, firm_id, role, single_use) values (c, my_firm(), p_role, p_role = 'admin');
+  return c;
+end $$;
+
+-- Super-Admin (Dario): neue Firma anlegen, gibt Admin-Einladungscode zurück
+create or replace function public.create_firm(p_name text, p_address text) returns text
+language plpgsql security definer set search_path = public as $$
+declare fid uuid; c text;
+begin
+  if not is_super() then raise exception 'not_super'; end if;
+  insert into firms (name, address) values (p_name, coalesce(p_address, '')) returning id into fid;
+  c := new_code();
+  insert into invites (code, firm_id, role, single_use) values (c, fid, 'admin', true);
+  return c;
+end $$;
+
+-- Super-Admin: alle Firmen mit Anzahl Mitglieder und Produkte
+create or replace function public.list_firms() returns json
+language sql stable security definer set search_path = public as $$
+  select case when is_super() then coalesce(json_agg(x order by x.created_at desc), '[]'::json) else '[]'::json end from (
+    select f.id, f.name, f.created_at,
+      (select count(*) from members m where m.firm_id = f.id) as members,
+      (select count(*) from products p where p.firm_id = f.id) as products
+    from firms f) x
+$$;
+
+-- Super-Admin: neuen Admin-Link für eine bestehende Firma
+create or replace function public.super_admin_invite(p_firm uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare c text;
+begin
+  if not is_super() then raise exception 'not_super'; end if;
+  c := new_code();
+  insert into invites (code, firm_id, role, single_use) values (c, p_firm, 'admin', true);
+  return c;
+end $$;
+
+-- Firmen-Admin: Produktliste komplett ersetzen (Excel-Import)
+create or replace function public.replace_products(p_rows jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare fid uuid := my_firm(); n int;
+begin
+  if not is_firm_admin() then raise exception 'not_admin'; end if;
+  if jsonb_typeof(p_rows) <> 'array' then raise exception 'bad_rows'; end if;
+  delete from products where firm_id = fid;
+  insert into products (firm_id, pos, data)
+  select fid, (r.ord - 1)::int, r.val from jsonb_array_elements(p_rows) with ordinality as r(val, ord);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Funktionen nur für angemeldete Nutzer; invite_info auch ohne Login
+revoke execute on all functions in schema public from public, anon;
+grant execute on all functions in schema public to authenticated;
+grant execute on function public.invite_info(text) to anon;

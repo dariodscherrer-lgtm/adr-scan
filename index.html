@@ -39,6 +39,8 @@
   <button class="iconbtn" onclick="openMenu()" aria-label="Einstellungen"><svg class="i"><use href="#i-gear"/></svg></button>
 </header>
 
+<div class="firmbar" id="firmBar"></div>
+
 <main id="app">
   <section class="hero" id="hero"></section>
 
@@ -100,6 +102,7 @@
 <div class="ov" id="menuOv"><div class="sheet">
   <div class="grab"></div>
   <h2 data-i18n="settings">Einstellungen</h2>
+  <div id="acctBox"></div>
   <span class="lbl" data-i18n="appLang">Sprache der App</span><div class="inp"><select id="sLang" class="sel"></select></div>
   <span class="lbl" data-i18n="paperLangDef">Standard-Sprache Beförderungspapier</span><div class="inp"><select id="sPlang" class="sel"></select></div>
   <button class="btn dark" onclick="showLabels()"><svg class="i"><use href="#i-qr"/></svg> <span data-i18n="printLabels">QR-Etiketten drucken</span></button>
@@ -111,11 +114,22 @@
     <textarea id="learnTxt" rows="4" style="width:100%;font-size:12px;margin-top:8px;border-radius:10px;border:1px solid var(--line);padding:8px"></textarea>
     <button class="btn ghost" style="background:#fff" onclick="importLearned()" data-i18n="importBtn">Einfügen übernehmen</button>
   </details>
+  <div id="adminBox"></div>
   <div class="note" id="masterNote"></div>
   <button class="btn pri" onclick="saveSettings()" data-i18n="save">Speichern</button>
 </div></div>
 
 <div class="toast" id="toast"></div>
+
+<!-- Login / Einladung -->
+<div class="auth" id="authOv"><div class="authbox">
+  <div class="authlogo"><b>ADR</b></div>
+  <h1>ADR Scan</h1>
+  <div id="authBody"></div>
+</div></div>
+
+<!-- Allgemeines Blatt (Links, Archiv, Firmen) -->
+<div class="ov" id="infoOv"><div class="sheet" id="infoSheet"></div></div>
 
 <!-- Papier -->
 <div class="view" id="paperView">
@@ -139,8 +153,11 @@
 
 <script src="qrcode.js"></script>
 <script src="html5-qrcode.min.js"></script>
-<script src="produkte.js"></script>
+<script src="demo.js"></script>
 <script src="i18n.js"></script>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
 <script src="app.js"></script>
+<script src="cloud.js"></script>
 </body>
 </html>

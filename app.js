@@ -1,27 +1,44 @@
 // ADR Scan – App-Logik
-// Produktdaten kommen aus produkte.js (Variable PRODUCTS).
+// Produkte kommen aus der Datenbank der Firma (cloud.js) oder im Demo-Modus aus demo.js.
 // Rechnung entspricht der Excel «ADR_Befoerderungspapier» (Blatt «Eingabe & Berechnung»).
 
-const DEFAULT_ADDR = "KIBAG Bauleistungen AG\nBischofszellerstrasse 311\n9212 Arnegg";
-const QR_PREFIX = "KIBAG-ADR:";
+const QR_PREFIX = "ADR:";
+const QR_PREFIXES = ["ADR:", "KIBAG-ADR:"];   // alte KIBAG-Etiketten funktionieren weiter
 
-const store = {
+// Speicher auf dem Handy, getrennt pro Firma (SCOPE), damit Demo und Firmen sich nicht mischen
+const gstore = {
   get(k, d){ try{ const v = localStorage.getItem('adr_'+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('adr_'+k, JSON.stringify(v)); }catch(e){} }
 };
-let positions = store.get('positions', []);
-let head = store.get('head', {});
-let learned = store.get('learned', {});
-let lastPer = store.get('lastPer', {});
-let settings = store.get('settings', {abs:DEFAULT_ADDR, emp:DEFAULT_ADDR, bef:DEFAULT_ADDR});
-if(!settings.plang) settings.plang = 'de';
-// ADR-Beschreibung in der gewünschten Sprache, falls in produkte.js vorhanden (z.B. adr_fr), sonst Original
+let SCOPE = 'demo';
+const store = { get:(k,d)=>gstore.get(SCOPE+'_'+k, d), set:(k,v)=>gstore.set(SCOPE+'_'+k, v) };
+let PRODUCTS = [], families = {};
+let positions = [], head = {}, learned = {}, lastPer = {}, settings = {};
+// ADR-Beschreibung in der gewünschten Sprache, falls vorhanden (z.B. adr_fr), sonst Original
 const adrText = (p, lang) => p['adr_'+lang] || p.adr || '';
-
-PRODUCTS.forEach((p,i)=>{ p.id = i; p.fam = p.n.split(' – ')[0].trim(); p.variant = p.n.includes(' – ') ? p.n.split(' – ').slice(1).join(' – ') : ''; });
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'');
-const families = {};
-PRODUCTS.forEach(p=>{ const k = slug(p.fam); (families[k] = families[k] || {key:k, name:p.fam, items:[]}).items.push(p); });
+
+function setProducts(list){
+  PRODUCTS = (list||[]).map((p,i)=>({...p, id:i, fam:String(p.n).split(' – ')[0].trim(), variant: String(p.n).includes(' – ') ? String(p.n).split(' – ').slice(1).join(' – ') : ''}));
+  families = {};
+  PRODUCTS.forEach(p=>{ const k = slug(p.fam); (families[k] = families[k] || {key:k, name:p.fam, items:[]}).items.push(p); });
+  // Erfasste Positionen über den Produktnamen neu zuordnen (Liste kann sich geändert haben)
+  positions = positions.map(x=>{
+    const i = x.name ? PRODUCTS.findIndex(p=>p.n===x.name) : (PRODUCTS[x.pid] ? x.pid : -1);
+    return i<0 ? null : {...x, pid:i, name:PRODUCTS[i].n};
+  }).filter(Boolean);
+}
+// Daten einer Firma (oder der Demo) laden
+function loadScope(scope, products, firm){
+  SCOPE = scope;
+  positions = store.get('positions', []); head = store.get('head', {});
+  learned = store.get('learned', {}); lastPer = store.get('lastPer', {});
+  const addr = (firm && firm.address) || '';
+  settings = store.get('settings', null) || {abs:addr, emp:addr, bef:addr, plang:(firm && firm.paper_lang) || 'de'};
+  if(!settings.plang) settings.plang = 'de';
+  setProducts(products);
+  loadHead(); render();
+}
 const defaultOf = fam => fam.items.find(p=>/Grundklassierung/i.test(p.variant)) || fam.items.find(p=>p.frei!=='BEDINGT') || fam.items[0];
 const isManualL = p => p.modus === 'Manuell Liter';
 const isKg = p => p.basis === 'kg';
@@ -150,7 +167,8 @@ async function onCode(text){
   try{ navigator.vibrate && navigator.vibrate(60); }catch(e){}
   await closeScanner();
   text = String(text).trim();
-  let famKey = text.startsWith(QR_PREFIX) ? text.slice(QR_PREFIX.length) : learned[text];
+  const pre = QR_PREFIXES.find(x=>text.startsWith(x));
+  let famKey = pre ? text.slice(pre.length) : learned[text];
   if(famKey && families[famKey]) openAdd(defaultOf(families[famKey]).id);
   else openSearch(text);
 }
@@ -172,7 +190,7 @@ function renderSearch(){
   }).join('') || `<div class="empty"><b>${t('notFound')}</b>${t('notFoundS')}</div>`;
 }
 function pickFam(key){
-  if(learnCode){ learned[learnCode] = key; store.set('learned', learned); learnCode = null; }
+  if(learnCode){ learned[learnCode] = key; store.set('learned', learned); if(window.onLearn) onLearn(learnCode, key); learnCode = null; }
   closeOv('searchOv'); setTimeout(()=>openAdd(defaultOf(families[key]).id), 120);
 }
 
@@ -181,7 +199,7 @@ let draft = null;
 function openAdd(pid, editIndex){
   const p = PRODUCTS[pid];
   const ex = editIndex!==undefined ? positions[editIndex] : null;
-  draft = {pid, n: ex ? ex.n : 1, per: ex ? ex.per : (lastPer[pid] ?? (isManualL(p) ? null : (p.kg ?? null))), editIndex};
+  draft = {pid, n: ex ? ex.n : 1, per: ex ? ex.per : (lastPer[p.n] ?? (isManualL(p) ? null : (p.kg ?? null))), editIndex};
   renderAdd(); openOv('addOv');
 }
 function editPos(i){ openAdd(positions[i].pid, i); }
@@ -190,7 +208,7 @@ function renderAdd(){
   const fam = families[slug(p.fam)];
   const vp = p.vp || t('pkg');
   const unit = perUnit(p);
-  const chips = [...new Set([p.kg, lastPer[draft.pid]].filter(x=>x && !isManualL(p)))];
+  const chips = [...new Set([p.kg, lastPer[p.n]].filter(x=>x && !isManualL(p)))];
   const variants = fam.items.length>1 ? `<details class="var" ${p.frei==='BEDINGT'?'open':''}><summary>${t('variants')}</summary>
       ${fam.items.map(v=>`<label class="radio"><input type="radio" name="var" ${v.id===p.id?'checked':''} onchange="switchVar(${v.id})">${esc(v.variant||t('standard'))}</label>`).join('')}
       <div class="note">${t('varNote')}</div></details>` : '';
@@ -227,14 +245,14 @@ function switchVar(id){ draft.pid = id; renderAdd(); }
 function saveDraft(){
   if(!draft.n || draft.n<1){ document.getElementById('nIn').focus(); return; }
   if(!draft.per){ document.getElementById('perBox').classList.add('miss'); document.getElementById('perIn').focus(); return; }
-  lastPer[draft.pid] = draft.per; store.set('lastPer', lastPer);
-  const name = PRODUCTS[draft.pid].fam;
-  if(draft.editIndex!==undefined) positions[draft.editIndex] = {pid:draft.pid, n:draft.n, per:draft.per};
+  lastPer[PRODUCTS[draft.pid].n] = draft.per; store.set('lastPer', lastPer);
+  const name = PRODUCTS[draft.pid].n;
+  if(draft.editIndex!==undefined) positions[draft.editIndex] = {pid:draft.pid, name:name, n:draft.n, per:draft.per};
   else {
     const same = positions.find(x=>x.pid===draft.pid && x.per===draft.per);
-    if(same) same.n += draft.n; else positions.push({pid:draft.pid, n:draft.n, per:draft.per});
+    if(same) same.n += draft.n; else positions.push({pid:draft.pid, name:name, n:draft.n, per:draft.per});
   }
-  closeOv('addOv'); render(); toast(draft.editIndex!==undefined ? t('saved') : t('added',{n:draft.n,x:name}));
+  closeOv('addOv'); render(); toast(draft.editIndex!==undefined ? t('saved') : t('added',{n:draft.n,x:PRODUCTS[draft.pid].fam}));
 }
 
 // ---------- Beförderungspapier ----------
@@ -277,7 +295,7 @@ function showPaper(){
 }
 function showView(id){ document.querySelectorAll('.view').forEach(v=>v.style.display='none'); document.getElementById(id).style.display='block'; ['app'].forEach(x=>document.getElementById(x).style.display='none'); document.querySelector('.appbar').style.display='none'; document.querySelector('.dock').style.display='none'; window.scrollTo(0,0); }
 function hideView(){ document.querySelectorAll('.view').forEach(v=>v.style.display='none'); document.getElementById('app').style.display=''; document.querySelector('.appbar').style.display=''; document.querySelector('.dock').style.display=''; }
-function doPrint(kind){ document.body.className = 'print-'+kind; try{ window.print(); }catch(e){} }
+function doPrint(kind){ document.body.className = 'print-'+kind; if(kind==='paper' && window.onPaperPrinted) onPaperPrinted(); try{ window.print(); }catch(e){} }
 
 // ---------- Etiketten ----------
 function qrSvg(text){ const q = qrcode(0,'M'); q.addData(text); q.make(); return q.createSvgTag({cellSize:4, margin:2, scalable:true}); }
@@ -294,6 +312,7 @@ function showLabels(){
 function refreshMenuTexts(){
   learnSum.textContent = t('learned',{x:Object.keys(learned).length});
   masterNote.textContent = t('masterData',{x:PRODUCTS.length});
+  if(window.renderAccount) renderAccount();
 }
 function openMenu(){
   sAbs.value = settings.abs; sEmp.value = settings.emp; sBef.value = settings.bef;
@@ -317,4 +336,4 @@ document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click', e=>{ if(
 
 applyI18n(); setMsg(t('scanHint'));
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
-loadHead(); render();
+// Start: siehe cloud.js (boot)

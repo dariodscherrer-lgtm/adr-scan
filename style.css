@@ -187,3 +187,49 @@ details.var summary::-webkit-details-marker{display:none}
 .field select:focus,.inp select:focus{outline:none}
 .inp select.sel{flex:1;min-width:0;border:0;background:transparent;font-size:16px;font-weight:600;padding:14px 0;font-family:inherit;color:var(--ink);-webkit-appearance:none;appearance:none}
 .paper .tr2{display:block;color:#555;font-weight:normal}
+
+/* Firmenleiste */
+.firmbar{max-width:620px;margin:0 auto;padding:10px 16px 0;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);font-weight:600}
+.firmbar:empty{display:none}
+.firmbar b{color:var(--ink)}
+.firmbar .sp{flex:1}
+.firmbar button{border:0;background:var(--ink);color:#fff;border-radius:99px;padding:7px 14px;font-size:13px;font-weight:800}
+.firmbar .off{background:var(--amberbg);color:var(--amber);border-radius:99px;padding:3px 9px;font-size:12px}
+
+/* Login */
+.auth{position:fixed;inset:0;z-index:40;background:var(--ink);color:#fff;display:none;overflow:auto;padding:calc(var(--safeT) + 40px) 22px calc(var(--safeB) + 30px)}
+.auth.open{display:block}
+.authbox{max-width:420px;margin:0 auto}
+.authlogo{width:64px;height:64px;border-radius:16px;background:var(--orange);display:grid;place-items:center;box-shadow:inset 0 0 0 5px var(--ink),0 0 0 3px var(--orange)}
+.authlogo b{font-size:17px;font-weight:900;color:var(--ink)}
+.authbox h1{font-size:30px;margin:18px 0 6px;letter-spacing:-.5px}
+.authbox p{color:#b3b7bf;line-height:1.45;margin:0 0 8px}
+.authbox p b{color:#fff}
+.authbox .lbl{color:#9a9ea7}
+.authbox .inp{background:#2a2c31}
+.authbox .inp input{color:#fff}
+.authbox .btn.ghost{background:#2a2c31;color:#fff}
+.authbox .msg{margin-top:14px;padding:12px 14px;border-radius:14px;background:#2a2c31;color:#e6e7ea;font-size:14px;line-height:1.4}
+.authbox .msg.err{background:rgba(217,48,37,.2);color:#ffb4ae}
+.tlink{display:block;width:100%;background:none;border:0;color:#9a9ea7;font-size:14px;font-weight:600;padding:14px 0 0;text-align:center}
+.inp.sm input{font-size:17px;font-weight:600;padding:14px 0}
+
+/* Menü: Konto & Verwaltung */
+.acct{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:16px;padding:12px 14px;margin-top:14px}
+.acct .t{flex:1;min-width:0;font-size:14px;color:var(--muted)}
+.acct .t b{display:block;font-size:16px;color:var(--ink)}
+.acct button{border:0;background:#fff;border-radius:12px;padding:9px 12px;font-weight:700;font-size:13px}
+.rowbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:var(--bg);border-radius:14px;padding:14px;margin-top:8px;font-size:15px;font-weight:700;color:var(--ink)}
+.rowbtn small{display:block;font-weight:500;color:var(--muted);font-size:13px}
+.rowbtn .t{flex:1;min-width:0}
+.mlist{margin-top:8px}
+.mrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.mrow .t{flex:1;min-width:0}
+.mrow small{color:var(--muted)}
+.mrow button{border:0;background:var(--redbg);color:var(--red);border-radius:10px;padding:7px 10px;font-weight:700;font-size:12px}
+.qrbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px;text-align:center}
+.qrbox svg{width:220px;height:220px}
+.qrbox code{display:block;word-break:break-all;font-size:12px;color:var(--muted);margin-top:8px}
+.btn2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn2 .btn{font-size:16px;padding:15px}
+#dlgOv{z-index:30}

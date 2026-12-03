@@ -12,7 +12,7 @@ Alle Dateien liegen direkt im Hauptordner (keine Unterordner):
 | `index.html` | Aufbau der App (Bildschirme, Knöpfe) |
 | `style.css` | Design (Farben, Abstände) – Farben oben in `:root` |
 | `app.js` | Logik: Scannen, Rechnen, Papier, Etiketten |
-| `produkte.js` | Produktliste aus dem Excel |
+| `demo.js` | Produktliste aus dem Excel |
 | `qrcode.js`, `html5-qrcode.min.js` | Fremd-Bibliotheken (QR-Generator, Scanner) – nicht ändern |
 | `sw.js` | Offline-Funktion |
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | App-Symbol und Name für den Home-Bildschirm |
@@ -58,4 +58,13 @@ Link: `https://dariodscherrer-lgtm.github.io/adr-scan/` → auf dem Handy «Zum 
 
 - Die App startet automatisch in der Sprache des Handys (Deutsch, Französisch, Italienisch, Englisch). In den Einstellungen kann man die Sprache fest wählen.
 - Die Sprache des Beförderungspapiers ist separat: Standard in den Einstellungen, pro Transport im Feld «Sprache Beförderungspapier» änderbar, auch zweisprachig (z. B. Deutsch + Français).
-- Alle Texte stehen in `i18n.js`. ADR-Beschreibungen in anderen Sprachen können in `produkte.js` als `adr_fr`, `adr_it`, `adr_en` ergänzt werden; fehlen sie, wird die deutsche Beschreibung gedruckt.
+- Alle Texte stehen in `i18n.js`. ADR-Beschreibungen in anderen Sprachen können in `demo.js` als `adr_fr`, `adr_it`, `adr_en` ergänzt werden; fehlen sie, wird die deutsche Beschreibung gedruckt.
+
+## Login & Firmen (Supabase)
+
+- Datenbank: Supabase-Projekt `adr-scan` (Region Zürich). Verbindung in `config.js`, Datenbank-Struktur in `supabase/schema.sql`.
+- **Super-Admin** (Dario): legt Firmen an (Menü → Super-Admin → Neue Firma) und bekommt einen Admin-Link.
+- **Firmen-Admin**: meldet sich mit E-Mail + Passwort an, lädt Arbeiter ein, importiert/exportiert die Produktliste als Excel, sieht Mitarbeiter und Archiv.
+- **Arbeiter**: öffnen einmal den Einladungslink und geben ihren Namen ein – kein Passwort nötig.
+- Ohne Login: Demo mit Beispielprodukten (`demo.js`).
+- Jede Firma sieht nur ihre eigenen Daten (Row Level Security in der Datenbank).

@@ -1,0 +1,432 @@
+// ADR Scan – Login, Firmen, Einladungen, Verwaltung (Supabase)
+// Ohne SUPABASE_URL/KEY in config.js läuft nur die Demo.
+
+const sb = (typeof SUPABASE_URL === 'string' && SUPABASE_URL && SUPABASE_KEY && window.supabase)
+  ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
+  : null;
+
+let CTX = gstore.get('ctx', null);          // {is_super, member:{role, display_name, firm:{id,name,address,paper_lang}}}
+let MODE = 'demo';                          // 'demo' | 'firm'
+let OFFLINE = false;
+let ARCHIVE_VIEW = false;
+const APP_URL = location.origin + location.pathname;
+const firm = () => CTX && CTX.member && CTX.member.firm;
+const isAdmin = () => !!(CTX && CTX.member && CTX.member.role === 'admin');
+const isSuper = () => !!(CTX && CTX.is_super);
+const inviteLink = code => APP_URL + '?invite=' + encodeURIComponent(code);
+
+function errText(e) {
+  const m = String((e && (e.message || e.error_description)) || e || '');
+  if (m.includes('invite_invalid')) return t('invInvalid');
+  if (m.includes('admin_needs_email')) return t('inviteAdmin', { x: '' }).replace(/<[^>]+>/g, '');
+  if (/invalid login|invalid_credentials/i.test(m)) return t('loginFailed');
+  return t('errGeneric', { x: esc(m) });
+}
+
+// ---------- Start ----------
+async function boot() {
+  const url = new URL(location.href);
+  const inv = url.searchParams.get('invite');
+  if (inv) { gstore.set('pendingInvite', inv); history.replaceState(null, '', location.pathname); }
+
+  if (!sb) { startDemo(); return; }
+  sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => showAuth('newpw'), 50); });
+
+  let session = null;
+  try { session = (await sb.auth.getSession()).data.session; } catch (e) {}
+  const pending = gstore.get('pendingInvite', null);
+  if (pending) { await handleInvite(pending, session); return; }
+  if (session || (CTX && CTX.member)) { await startFirm(); return; }
+  if (gstore.get('mode', null) === 'demo') startDemo(); else showAuth('start');
+}
+
+function startDemo() {
+  MODE = 'demo'; gstore.set('mode', 'demo'); hideAuth();
+  loadScope('demo', DEMO_PRODUCTS, { address: '', paper_lang: 'de' });
+  renderFirmBar();
+}
+
+function enterFirm(list) {
+  MODE = 'firm'; gstore.set('mode', 'firm'); hideAuth();
+  loadScope('f_' + firm().id, list, firm());
+  renderFirmBar();
+}
+
+async function startFirm() {
+  if (CTX && CTX.member) enterFirm(gstore.get('prod_' + firm().id, []));     // sofort aus dem Handy-Speicher
+  try {
+    const { data, error } = await sb.rpc('my_context'); if (error) throw error;
+    CTX = data; gstore.set('ctx', CTX);
+    if (!CTX.member) {
+      if (CTX.is_super) { startDemo(); return; }      // Super-Admin ohne eigene Firma: Demo + Verwaltung
+      showAuth('nofirm'); return;
+    }
+    const { data: rows, error: e2 } = await sb.from('products').select('data,pos').order('pos'); if (e2) throw e2;
+    const list = rows.map(r => r.data);
+    gstore.set('prod_' + firm().id, list);
+    OFFLINE = false;
+    enterFirm(list);
+    syncCodes(); flushPapers();
+  } catch (e) {
+    if (CTX && CTX.member) { OFFLINE = true; renderFirmBar(); }
+    else showAuth('start', errText(e), true);
+  }
+}
+
+// ---------- Firmenleiste ----------
+function renderFirmBar() {
+  const el = document.getElementById('firmBar');
+  if (MODE === 'demo') {
+    el.innerHTML = `<span>${t('demoBanner')}${isSuper() ? ' · <b>' + t('superAdmin') + '</b>' : ''}</span><span class="sp"></span>` +
+      (sb && !isSuper() ? `<button onclick="showAuth('start')">${t('loginBtn')}</button>` : '');
+  } else {
+    const m = CTX.member;
+    el.innerHTML = `<span><b>${esc(m.firm.name)}</b> · ${esc(m.display_name || '')}${m.display_name ? ' · ' : ''}${t(m.role === 'admin' ? 'roleAdmin' : 'roleWorker')}</span><span class="sp"></span>` +
+      (OFFLINE ? `<span class="off">${t('offline')}</span>` : '');
+  }
+}
+window.addEventListener('online', () => { if (MODE === 'firm' && sb) startFirm(); });
+
+// ---------- Login-Ansichten ----------
+function hideAuth() { document.getElementById('authOv').classList.remove('open'); }
+function authMsg(msg, isErr) { return msg ? `<div class="msg ${isErr ? 'err' : ''}">${msg}</div>` : ''; }
+const field = (id, label, type, ph, val) => `<span class="lbl">${label}</span><div class="inp sm"><input id="${id}" type="${type}" placeholder="${ph || ''}" value="${esc(val || '')}" autocomplete="${type === 'password' ? 'current-password' : type === 'email' ? 'email' : 'name'}"></div>`;
+
+function showAuth(view, msg, isErr, info) {
+  const b = document.getElementById('authBody');
+  const demoBtn = `<button class="tlink" onclick="startDemo()">${t('demo')}</button>`;
+  if (view === 'start' || view === 'register') {
+    const reg = view === 'register';
+    b.innerHTML = `<p>${t('authSub')}</p>
+      ${field('aEmail', t('email'), 'email')}
+      ${field('aPw', t('password'), 'password')}
+      <button class="btn pri" onclick="doLogin(${reg})">${t(reg ? 'register' : 'loginBtn')}</button>
+      ${authMsg(msg, isErr)}
+      <button class="tlink" onclick="showAuth('${reg ? 'start' : 'register'}')">${t(reg ? 'haveAccount' : 'noAccount')}</button>
+      ${reg ? '' : `<button class="tlink" onclick="doReset()">${t('forgot')}</button>`}
+      ${demoBtn}`;
+  } else if (view === 'newpw') {
+    b.innerHTML = `<p>${t('newPw')}</p>${field('aPw', t('password'), 'password')}
+      <button class="btn pri" onclick="doNewPw()">${t('save')}</button>${authMsg(msg, isErr)}`;
+  } else if (view === 'nofirm') {
+    b.innerHTML = `${authMsg(t('noFirm'))}<button class="btn ghost" onclick="doLogout(true)">${t('logout')}</button>${demoBtn}`;
+  } else if (view === 'joinWorker') {
+    b.innerHTML = `<p>${t('inviteText', { x: esc(info.firm) })}</p>
+      ${field('aName', t('yourName'), 'text', '', gstore.get('pendingName', ''))}
+      <button class="btn pri" onclick="joinWorker()">${t('join')}</button>${authMsg(msg, isErr)}
+      <button class="tlink" onclick="cancelInvite()">${t('cancel')}</button>`;
+  } else if (view === 'joinAdmin') {
+    b.innerHTML = `<p>${t('inviteAdmin', { x: esc(info.firm) })}</p>
+      ${field('aName', t('yourName'), 'text', '', gstore.get('pendingName', ''))}
+      ${field('aEmail', t('email'), 'email')}
+      ${field('aPw', t('password'), 'password')}
+      <div class="btn2"><button class="btn pri" onclick="joinAdmin(true)">${t('register')}</button><button class="btn ghost" onclick="joinAdmin(false)">${t('loginBtn')}</button></div>
+      ${authMsg(msg, isErr)}
+      <button class="tlink" onclick="cancelInvite()">${t('cancel')}</button>`;
+  } else if (view === 'joinAdminLogged') {
+    b.innerHTML = `<p>${t('inviteText', { x: esc(info.firm) })} (${t('roleAdmin')})</p>
+      ${field('aName', t('yourName'), 'text', '', gstore.get('pendingName', '') || (CTX && CTX.member && CTX.member.display_name) || '')}
+      <button class="btn pri" onclick="joinWithCode()">${t('join')}</button>${authMsg(msg, isErr)}
+      <button class="tlink" onclick="cancelInvite()">${t('cancel')}</button>`;
+  } else if (view === 'msg') {
+    b.innerHTML = authMsg(msg, isErr) + `<button class="btn ghost" onclick="cancelInvite()">${t('close')}</button>`;
+  }
+  document.getElementById('authOv').classList.add('open');
+}
+
+async function doLogin(register) {
+  const email = aEmail.value.trim(), password = aPw.value;
+  if (!email || !password) return;
+  try {
+    await signOutAnon();
+    const r = register
+      ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: APP_URL } })
+      : await sb.auth.signInWithPassword({ email, password });
+    if (r.error) throw r.error;
+    if (!r.data.session) { showAuth('register', t('confirmEmail')); return; }
+    await startFirm();
+  } catch (e) { showAuth(register ? 'register' : 'start', errText(e), true); }
+}
+async function doReset() {
+  const email = (document.getElementById('aEmail') || {}).value;
+  if (!email) { aEmail.focus(); return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: APP_URL });
+  showAuth('start', error ? errText(error) : t('resetSent'), !!error);
+}
+async function doNewPw() {
+  const { error } = await sb.auth.updateUser({ password: aPw.value });
+  if (error) { showAuth('newpw', errText(error), true); return; }
+  toast(t('saved')); await startFirm();
+}
+async function signOutAnon() {
+  const s = (await sb.auth.getSession()).data.session;
+  if (s && s.user && s.user.is_anonymous) await sb.auth.signOut();
+}
+
+// ---------- Einladungen annehmen ----------
+async function handleInvite(code, session) {
+  let info = null;
+  try { const r = await sb.rpc('invite_info', { p_code: code }); if (r.error) throw r.error; info = r.data; }
+  catch (e) { showAuth('msg', errText(e), true); return; }
+  if (!info) { gstore.set('pendingInvite', null); showAuth('msg', t('invInvalid'), true); return; }
+  const realUser = session && session.user && !session.user.is_anonymous;
+  if (info.role === 'worker') {
+    // Ein Admin-Konto soll nicht aus Versehen zum Arbeiter werden
+    if (realUser) { gstore.set('pendingInvite', null); showAuth('msg', t('invWorkerNote') + '<br><br>' + t('inviteText', { x: esc(info.firm) }), false); return; }
+    showAuth('joinWorker', null, false, info);
+  } else {
+    if (realUser) {
+      if (gstore.get('pendingName', null)) { await joinWithCode(); return; }     // zurück nach E-Mail-Bestätigung
+      showAuth('joinAdminLogged', null, false, info);
+    } else showAuth('joinAdmin', null, false, info);
+  }
+  showAuth._info = info;
+}
+function cancelInvite() { gstore.set('pendingInvite', null); gstore.set('pendingName', null); boot(); }
+
+async function joinWorker() {
+  const name = aName.value.trim(); if (!name) { aName.focus(); return; }
+  try {
+    let s = (await sb.auth.getSession()).data.session;
+    if (!s) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; }
+    await joinWithCode(name);
+  } catch (e) { showAuth('joinWorker', errText(e), true, showAuth._info); }
+}
+async function joinAdmin(register) {
+  const name = aName.value.trim(), email = aEmail.value.trim(), password = aPw.value;
+  if (!name) { aName.focus(); return; }
+  if (!email || !password) return;
+  gstore.set('pendingName', name);
+  try {
+    await signOutAnon();
+    const r = register
+      ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: APP_URL } })
+      : await sb.auth.signInWithPassword({ email, password });
+    if (r.error) throw r.error;
+    if (!r.data.session) { showAuth('msg', t('confirmEmail')); return; }   // Einladung bleibt gespeichert
+    await joinWithCode(name);
+  } catch (e) { showAuth('joinAdmin', errText(e), true, showAuth._info); }
+}
+async function joinWithCode(nameArg) {
+  const code = gstore.get('pendingInvite', null);
+  const name = nameArg || (document.getElementById('aName') || {}).value || gstore.get('pendingName', '') || '';
+  try {
+    const { data, error } = await sb.rpc('join_firm', { p_code: code, p_name: name.trim() }); if (error) throw error;
+    CTX = data; gstore.set('ctx', CTX);
+    gstore.set('pendingInvite', null); gstore.set('pendingName', null);
+    await startFirm();
+  } catch (e) { gstore.set('pendingInvite', null); showAuth('msg', errText(e), true); }
+}
+
+function doLogout(force) {
+  const go = async () => {
+    try { if (sb) await sb.auth.signOut(); } catch (e) {}
+    if (firm()) gstore.set('prod_' + firm().id, null);
+    CTX = null; gstore.set('ctx', null); gstore.set('mode', null);
+    closeOv('menuOv'); showAuth('start');
+  };
+  if (force === true) go(); else dialog(t('logout') + '?', t('logoutText'), t('logout'), go);
+}
+
+// ---------- Gelernte Codes & Archiv teilen ----------
+async function syncCodes() {
+  if (MODE !== 'firm' || !sb) return;
+  try {
+    const { data, error } = await sb.from('learned_codes').select('code,family'); if (error) throw error;
+    const server = {}; data.forEach(r => server[r.code] = r.family);
+    const missing = Object.keys(learned).filter(c => !(c in server)).map(c => ({ firm_id: firm().id, code: c, family: learned[c] }));
+    if (missing.length) await sb.from('learned_codes').upsert(missing);
+    learned = Object.assign({}, learned, server); store.set('learned', learned);
+  } catch (e) {}
+}
+window.onLearn = async (code, family) => {
+  if (MODE !== 'firm' || !sb) return;
+  try { await sb.from('learned_codes').upsert({ firm_id: firm().id, code, family }); } catch (e) {}   // sonst beim nächsten Sync
+};
+window.onPaperPrinted = () => {
+  if (MODE !== 'firm' || !sb || ARCHIVE_VIEW) return;
+  const pts = r2(positions.map(calc).reduce((s, r) => s + (r.punkte || 0), 0));
+  const q = store.get('pendingPapers', []);
+  q.push({ firm_id: firm().id, vehicle: head.fz || '', points: pts, data: { html: document.getElementById('paper').innerHTML, place: head.ort || '', date: head.datum || '' } });
+  store.set('pendingPapers', q); flushPapers();
+};
+async function flushPapers() {
+  if (MODE !== 'firm' || !sb) return;
+  const q = store.get('pendingPapers', []); if (!q.length) return;
+  try { const { error } = await sb.from('papers').insert(q); if (error) throw error; store.set('pendingPapers', []); } catch (e) {}
+}
+const _showPaper = showPaper;
+showPaper = function () { ARCHIVE_VIEW = false; _showPaper(); };
+
+// ---------- Menü: Konto & Verwaltung ----------
+function info(html) { document.getElementById('infoSheet').innerHTML = '<div class="grab"></div>' + html; openOv('infoOv'); }
+const rowbtn = (fn, icon, title, sub) => `<button class="rowbtn" onclick="${fn}">${ic(icon)}<span class="t">${title}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+
+function renderAccount() {
+  const a = document.getElementById('acctBox'), ad = document.getElementById('adminBox');
+  if (!sb) { a.innerHTML = ''; ad.innerHTML = ''; return; }
+  if (MODE === 'firm') {
+    const m = CTX.member;
+    a.innerHTML = `<div class="acct"><div class="t"><b>${esc(m.firm.name)}</b>${esc(m.display_name || '')} · ${t(m.role === 'admin' ? 'roleAdmin' : 'roleWorker')}</div><button onclick="doLogout()">${t('logout')}</button></div>`;
+  } else if (isSuper()) {
+    a.innerHTML = `<div class="acct"><div class="t"><b>${t('superAdmin')}</b>${t('demoBanner')}</div><button onclick="doLogout()">${t('logout')}</button></div>`;
+  } else {
+    a.innerHTML = `<div class="acct"><div class="t"><b>${t('demoBanner')}</b></div><button onclick="closeOv('menuOv');showAuth('start')">${t('loginBtn')}</button></div>`;
+  }
+  let h = '';
+  if (MODE === 'firm') h += rowbtn('openArchive()', 'doc', t('archive'));
+  if (isAdmin()) {
+    h += `<span class="lbl">${t('adminArea')}</span>` +
+      rowbtn("makeInvite('worker')", 'qr', t('invWorker')) +
+      rowbtn("makeInvite('admin')", 'plus', t('invAdmin')) +
+      rowbtn('openMembers()', 'gear', t('membersT', { x: '…' })) +
+      rowbtn('exportProducts()', 'print', t('exportList')) +
+      `<label class="rowbtn">${ic('plus')}<span class="t">${t('importList')}<small>${t('importNote')}</small></span><input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importProducts(this)"></label>` +
+      rowbtn('saveFirmAddress()', 'check', t('saveFirmAddr'));
+  }
+  if (isSuper()) h += `<span class="lbl">${t('superAdmin')}</span>` + rowbtn('openFirms()', 'gear', t('firmsT', { x: '…' })) + rowbtn('newFirmForm()', 'plus', t('newFirm'));
+  ad.innerHTML = h;
+}
+
+function showLink(link, note) {
+  info(`<h2>${t(note === 'admin' ? 'invAdmin' : 'invWorker')}</h2><div class="lead">${t(note === 'admin' ? 'invAdminNote' : 'invWorkerNote')}</div>
+    <div class="qrbox">${qrSvg(link)}<code>${esc(link)}</code></div>
+    <div class="btn2"><button class="btn pri" onclick="shareLink('${link}')">${t('share')}</button><button class="btn ghost" onclick="copyLink('${link}')">${t('copy')}</button></div>
+    <button class="btn ghost" onclick="closeOv('infoOv')">${t('close')}</button>`);
+}
+async function shareLink(link) { try { await navigator.share({ title: 'ADR Scan', url: link }); } catch (e) { copyLink(link); } }
+async function copyLink(link) { try { await navigator.clipboard.writeText(link); toast(t('copied')); } catch (e) { prompt('', link); } }
+
+async function makeInvite(role) {
+  try { const { data, error } = await sb.rpc('create_invite', { p_role: role }); if (error) throw error; showLink(inviteLink(data), role); }
+  catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
+}
+
+async function openMembers() {
+  try {
+    const me = (await sb.auth.getUser()).data.user.id;
+    const { data, error } = await sb.from('members').select('user_id,display_name,role,created_at').order('created_at'); if (error) throw error;
+    info(`<h2>${t('membersT', { x: data.length })}</h2><div class="mlist">${data.map(m => `<div class="mrow"><div class="t">${esc(m.display_name || t('noName'))}${m.user_id === me ? ' (' + t('you') + ')' : ''}<br><small>${t(m.role === 'admin' ? 'roleAdmin' : 'roleWorker')} · ${new Date(m.created_at).toLocaleDateString(LOCALES[LANG])}</small></div>${m.user_id === me ? '' : `<button onclick="removeMember('${m.user_id}','${esc(m.display_name || t('noName')).replace(/'/g, '')}')">${t('remove')}</button>`}</div>`).join('')}</div>
+      <button class="btn ghost" onclick="closeOv('infoOv')">${t('close')}</button>`);
+  } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
+}
+function removeMember(id, name) {
+  dialog(t('removeQ', { x: name }), t('removeText'), t('remove'), async () => {
+    const { error } = await sb.from('members').delete().eq('user_id', id);
+    if (error) toast(errText(error).replace(/<[^>]+>/g, '')); else openMembers();
+  });
+}
+
+async function saveFirmAddress() {
+  const addr = document.getElementById('sAbs').value;
+  const { error } = await sb.from('firms').update({ address: addr, paper_lang: document.getElementById('sPlang').value }).eq('id', firm().id);
+  if (error) { toast(errText(error).replace(/<[^>]+>/g, '')); return; }
+  CTX.member.firm.address = addr; gstore.set('ctx', CTX); toast(t('saved'));
+}
+
+async function openArchive() {
+  try {
+    const [{ data, error }, mem] = await Promise.all([
+      sb.from('papers').select('id,created_at,vehicle,points,user_id').order('created_at', { ascending: false }).limit(60),
+      sb.from('members').select('user_id,display_name')]);
+    if (error) throw error;
+    const names = {}; (mem.data || []).forEach(m => names[m.user_id] = m.display_name);
+    info(`<h2>${t('archive')}</h2>` + (data.length ? `<div class="mlist">${data.map(p => `<div class="mrow" onclick="openPaper(${p.id})" style="cursor:pointer"><div class="t"><b>${new Date(p.created_at).toLocaleString(LOCALES[LANG], { dateStyle: 'short', timeStyle: 'short' })}</b> · ${esc(p.vehicle || '–')}<br><small>${esc(names[p.user_id] || t('noName'))} · ${fmt(p.points)} ${t('points')}</small></div>${ic('doc')}</div>`).join('')}</div>` : `<div class="lead">${t('archiveEmpty')}</div>`) +
+      `<button class="btn ghost" onclick="closeOv('infoOv')">${t('close')}</button>`);
+  } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
+}
+async function openPaper(id) {
+  const { data, error } = await sb.from('papers').select('data').eq('id', id).single();
+  if (error) { toast(errText(error).replace(/<[^>]+>/g, '')); return; }
+  closeOv('infoOv'); closeOv('menuOv');
+  ARCHIVE_VIEW = true;
+  document.getElementById('paper').innerHTML = data.data.html;   // eigenes, von der App erzeugtes HTML
+  showView('paperView');
+}
+
+// ---------- Super-Admin (Dario) ----------
+async function openFirms() {
+  try {
+    const { data, error } = await sb.rpc('list_firms'); if (error) throw error;
+    info(`<h2>${t('firmsT', { x: data.length })}</h2><div class="mlist">${data.map(f => `<div class="mrow"><div class="t"><b>${esc(f.name)}</b><br><small>${t('firmStats', { m: f.members, p: f.products })}</small></div><button style="background:var(--bg);color:var(--ink)" onclick="superInvite('${f.id}')">${t('adminLink')}</button></div>`).join('')}</div>
+      <button class="btn pri" onclick="newFirmForm()">${t('newFirm')}</button><button class="btn ghost" onclick="closeOv('infoOv')">${t('close')}</button>`);
+  } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
+}
+function newFirmForm() {
+  info(`<h2>${t('newFirm')}</h2>
+    <span class="lbl">${t('firmName')}</span><div class="inp sm"><input id="nfName"></div>
+    <span class="lbl">${t('firmAddr')}</span><div class="inp"><textarea id="nfAddr" rows="3" style="flex:1;border:0;background:transparent;font:inherit;font-size:15px;padding:12px 0;resize:vertical"></textarea></div>
+    <button class="btn pri" onclick="createFirm()">${t('create')}</button><button class="btn ghost" onclick="closeOv('infoOv')">${t('cancel')}</button>`);
+}
+async function createFirm() {
+  const name = nfName.value.trim(); if (!name) { nfName.focus(); return; }
+  try {
+    const { data, error } = await sb.rpc('create_firm', { p_name: name, p_address: nfAddr.value }); if (error) throw error;
+    showLink(inviteLink(data), 'admin');
+    document.querySelector('#infoSheet .lead').innerHTML = t('firmCreated');
+  } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
+}
+async function superInvite(fid) {
+  try { const { data, error } = await sb.rpc('super_admin_invite', { p_firm: fid }); if (error) throw error; showLink(inviteLink(data), 'admin'); }
+  catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
+}
+
+// ---------- Produktliste Excel ----------
+const COLS = [['n', 'Produkt'], ['adr', 'ADR-Beschreibung'], ['bk', 'BK'], ['f', 'Faktor'], ['basis', 'Basis (Liter/kg)'],
+  ['d', 'Dichte kg/L'], ['kg', 'Netto je Gebinde'], ['vp', 'Verpackung'], ['frei', 'Freigabe (JA/BEDINGT/NEIN)'],
+  ['modus', 'Mengenmodus'], ['max', 'Max. je Verpackung'], ['regel', 'Sonderregel'], ['hinweis', 'Hinweis'],
+  ['geb', 'Gebinde 1'], ['geb2', 'Gebinde 2'], ['adr_fr', 'ADR-Beschreibung FR'], ['adr_it', 'ADR-Beschreibung IT'], ['adr_en', 'ADR-Beschreibung EN']];
+const NUM = ['bk', 'f', 'd', 'kg', 'max'];
+const BK_FACTOR = { 0: null, 1: 50, 2: 3, 3: 1, 4: 0 };
+function loadXLSX() {
+  return window.XLSX ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'xlsx.full.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+}
+async function exportProducts() {
+  await loadXLSX();
+  const src = PRODUCTS.length ? PRODUCTS : DEMO_PRODUCTS;
+  const rows = src.map(p => { const o = {}; COLS.forEach(([k, h]) => o[h] = p[k] ?? ''); return o; });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows, { header: COLS.map(c => c[1]) }), 'Produkte');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ['Spalte', 'Erklärung'],
+    ['Produkt', 'Name. Varianten so: «Produkt – Variante» (z.B. «Lack – Grundklassierung»). Gleicher Name vor « – » = ein QR-Etikett.'],
+    ['BK', 'Beförderungskategorie 0–4 (4 = ADR-frei, kommt nicht aufs Papier)'],
+    ['Faktor', 'Faktor nach ADR 1.1.3.6 (leer = automatisch: BK1=50, BK2=3, BK3=1, BK4=0)'],
+    ['Basis', 'Liter oder kg – in welcher Einheit die Menge zählt'],
+    ['Mengenmodus', '«Manuell Liter» = Arbeiter gibt Liter ein · «Gewicht kg» / «kg netto» = Arbeiter gibt kg ein · «Auto kg→L» = kg eingeben, Umrechnung mit Dichte'],
+    ['Freigabe', 'JA, BEDINGT (Sonderregel, App warnt) oder NEIN (App blockiert)'],
+    ['ADR-Beschreibung FR/IT/EN', 'Optional: offizielle Benennung für Papiere in anderen Sprachen']]), 'Erklärung');
+  XLSX.writeFile(wb, 'adr-scan-produktliste.xlsx');
+}
+async function importProducts(inp) {
+  const f = inp.files[0]; inp.value = ''; if (!f) return;
+  try {
+    await loadXLSX();
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+    const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+    const byHead = {}; COLS.forEach(([k, h]) => { byHead[h.toLowerCase()] = k; byHead[k] = k; });
+    const out = [];
+    raw.forEach((r, i) => {
+      const p = {};
+      Object.keys(r).forEach(h => { const k = byHead[String(h).trim().toLowerCase()]; if (!k) return; let v = r[h]; if (v === '' || v === null) return;
+        if (NUM.includes(k)) { v = Number(String(v).replace(/'/g, '').replace(',', '.')); if (isNaN(v)) return; } else v = String(v).trim();
+        p[k] = v; });
+      if (!Object.keys(p).length) return;                       // leere Zeile
+      if (!p.n) throw new Error(t('rowErr', { r: i + 2, x: t('needName') }));
+      if (!(p.bk >= 0 && p.bk <= 4 && Number.isInteger(p.bk))) throw new Error(t('rowErr', { r: i + 2, x: t('needBk') }));
+      if (p.f === undefined && BK_FACTOR[p.bk] !== null) p.f = BK_FACTOR[p.bk];
+      if (!p.frei) p.frei = 'JA';
+      p.frei = p.frei.toUpperCase();
+      out.push(p);
+    });
+    if (!out.length) throw new Error('0');
+    dialog(t('importQ'), t('importText', { x: out.length }), t('replace'), async () => {
+      const { data, error } = await sb.rpc('replace_products', { p_rows: out });
+      if (error) { toast(errText(error).replace(/<[^>]+>/g, '')); return; }
+      gstore.set('prod_' + firm().id, out); setProducts(out); store.set('positions', positions); render();
+      closeOv('menuOv'); toast(t('imported', { x: data }));
+    });
+  } catch (e) { toast(t('importErr', { x: e.message })); }
+}
+
+boot();
