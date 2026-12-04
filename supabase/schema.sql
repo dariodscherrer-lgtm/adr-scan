@@ -247,3 +247,58 @@ begin
 end $$;
 revoke execute on function public.delete_firm(uuid) from public, anon;
 grant execute on function public.delete_firm(uuid) to authenticated;
+
+-- Super-Admin: Produktliste einer beliebigen Firma ersetzen (Excel-Import)
+create or replace function public.super_replace_products(p_firm uuid, p_rows jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not is_super() then raise exception 'not_super'; end if;
+  if jsonb_typeof(p_rows) <> 'array' then raise exception 'bad_rows'; end if;
+  if not exists(select 1 from firms where id = p_firm) then raise exception 'no_firm'; end if;
+  delete from products where firm_id = p_firm;
+  insert into products (firm_id, pos, data)
+  select p_firm, (r.ord - 1)::int, r.val from jsonb_array_elements(p_rows) with ordinality as r(val, ord);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Super-Admin: Produktliste einer beliebigen Firma lesen (Excel-Export)
+create or replace function public.super_firm_products(p_firm uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_super() then raise exception 'not_super'; end if;
+  return coalesce((select jsonb_agg(data order by pos) from products where firm_id = p_firm), '[]'::jsonb);
+end $$;
+
+revoke execute on function public.super_replace_products(uuid, jsonb) from public, anon;
+grant execute on function public.super_replace_products(uuid, jsonb) to authenticated;
+revoke execute on function public.super_firm_products(uuid) from public, anon;
+grant execute on function public.super_firm_products(uuid) to authenticated;
+-- Super-Admin: Produktliste einer beliebigen Firma ersetzen (Excel-Import)
+create or replace function public.super_replace_products(p_firm uuid, p_rows jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not is_super() then raise exception 'not_super'; end if;
+  if jsonb_typeof(p_rows) <> 'array' then raise exception 'bad_rows'; end if;
+  if not exists(select 1 from firms where id = p_firm) then raise exception 'no_firm'; end if;
+  delete from products where firm_id = p_firm;
+  insert into products (firm_id, pos, data)
+  select p_firm, (r.ord - 1)::int, r.val from jsonb_array_elements(p_rows) with ordinality as r(val, ord);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Super-Admin: Produktliste einer beliebigen Firma lesen (Excel-Export)
+create or replace function public.super_firm_products(p_firm uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_super() then raise exception 'not_super'; end if;
+  return coalesce((select jsonb_agg(data order by pos) from products where firm_id = p_firm), '[]'::jsonb);
+end $$;
+
+revoke execute on function public.super_replace_products(uuid, jsonb) from public, anon;
+grant execute on function public.super_replace_products(uuid, jsonb) to authenticated;
+revoke execute on function public.super_firm_products(uuid) from public, anon;
+grant execute on function public.super_firm_products(uuid) to authenticated;

@@ -233,3 +233,7 @@ details.var summary::-webkit-details-marker{display:none}
 .btn2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn2 .btn{font-size:16px;padding:15px}
 #dlgOv{z-index:30}
+
+/* Super-Admin: Import-Knopf in der Firmenliste */
+.firmimp{display:inline-flex;align-items:center;cursor:pointer;background:var(--bg);color:var(--ink);font-weight:700;font-size:12px;padding:7px 10px;border-radius:10px}
+.mrow{flex-wrap:wrap}

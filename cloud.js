@@ -348,7 +348,7 @@ async function openPaper(id) {
 async function openFirms() {
   try {
     const { data, error } = await sb.rpc('list_firms'); if (error) throw error;
-    info(`<h2>${t('firmsT', { x: data.length })}</h2><div class="mlist">${data.map(f => `<div class="mrow"><div class="t"><b>${esc(f.name)}</b><br><small>${t('firmStats', { m: f.members, p: f.products })}</small></div><button style="background:var(--bg);color:var(--ink)" onclick="superInvite('${f.id}')">${t('adminLink')}</button><button onclick="deleteFirm('${f.id}','${esc(f.name).replace(/'/g, '')}')">${t('deleteFirm')}</button></div>`).join('')}</div>
+    info(`<h2>${t('firmsT', { x: data.length })}</h2><div class="mlist">${data.map(f => `<div class="mrow"><div class="t"><b>${esc(f.name)}</b><br><small>${t('firmStats', { m: f.members, p: f.products })}</small></div><button style="background:var(--bg);color:var(--ink)" onclick="superInvite('${f.id}')">${t('adminLink')}</button><button style="background:var(--bg);color:var(--ink)" onclick="superExport('${f.id}','${esc(f.name).replace(/'/g, '')}')">${t('exportShort')}</button><label class="firmimp">${t('importShort')}<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="superImport(this,'${f.id}','${esc(f.name).replace(/'/g, '')}')"></label><button onclick="deleteFirm('${f.id}','${esc(f.name).replace(/'/g, '')}')">${t('deleteFirm')}</button></div>`).join('')}</div>
       <button class="btn pri" onclick="newFirmForm()">${t('newFirm')}</button><button class="btn ghost" onclick="closeOv('infoOv')">${t('close')}</button>`);
   } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
 }
@@ -405,28 +405,41 @@ async function exportProducts() {
     ['ADR-Beschreibung FR/IT/EN', 'Optional: offizielle Benennung für Papiere in anderen Sprachen']]), 'Erklärung');
   XLSX.writeFile(wb, 'adr-scan-produktliste.xlsx');
 }
+// Excel-Datei lesen und prüfen → Liste der Produkte
+async function parseProductsFile(f) {
+  await loadXLSX();
+  const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+  const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+  const byHead = {}; COLS.forEach(([k, h]) => { byHead[h.toLowerCase()] = k; byHead[k] = k; });
+  const out = [];
+  raw.forEach((r, i) => {
+    const p = {};
+    Object.keys(r).forEach(h => { const k = byHead[String(h).trim().toLowerCase()]; if (!k) return; let v = r[h]; if (v === '' || v === null) return;
+      if (NUM.includes(k)) { v = Number(String(v).replace(/'/g, '').replace(',', '.')); if (isNaN(v)) return; } else v = String(v).trim();
+      p[k] = v; });
+    if (!Object.keys(p).length) return;                       // leere Zeile
+    if (!p.n) throw new Error(t('rowErr', { r: i + 2, x: t('needName') }));
+    if (!(p.bk >= 0 && p.bk <= 4 && Number.isInteger(p.bk))) throw new Error(t('rowErr', { r: i + 2, x: t('needBk') }));
+    if (p.f === undefined && BK_FACTOR[p.bk] !== null) p.f = BK_FACTOR[p.bk];
+    if (!p.frei) p.frei = 'JA';
+    p.frei = p.frei.toUpperCase();
+    out.push(p);
+  });
+  if (!out.length) throw new Error('0');
+  return out;
+}
+function writeProductsXlsx(src, filename) {
+  const rows = src.map(p => { const o = {}; COLS.forEach(([k, h]) => o[h] = p[k] ?? ''); return o; });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows, { header: COLS.map(c => c[1]) }), 'Produkte');
+  XLSX.writeFile(wb, filename);
+}
+
+// Firmen-Admin: eigene Firma
 async function importProducts(inp) {
   const f = inp.files[0]; inp.value = ''; if (!f) return;
   try {
-    await loadXLSX();
-    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-    const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
-    const byHead = {}; COLS.forEach(([k, h]) => { byHead[h.toLowerCase()] = k; byHead[k] = k; });
-    const out = [];
-    raw.forEach((r, i) => {
-      const p = {};
-      Object.keys(r).forEach(h => { const k = byHead[String(h).trim().toLowerCase()]; if (!k) return; let v = r[h]; if (v === '' || v === null) return;
-        if (NUM.includes(k)) { v = Number(String(v).replace(/'/g, '').replace(',', '.')); if (isNaN(v)) return; } else v = String(v).trim();
-        p[k] = v; });
-      if (!Object.keys(p).length) return;                       // leere Zeile
-      if (!p.n) throw new Error(t('rowErr', { r: i + 2, x: t('needName') }));
-      if (!(p.bk >= 0 && p.bk <= 4 && Number.isInteger(p.bk))) throw new Error(t('rowErr', { r: i + 2, x: t('needBk') }));
-      if (p.f === undefined && BK_FACTOR[p.bk] !== null) p.f = BK_FACTOR[p.bk];
-      if (!p.frei) p.frei = 'JA';
-      p.frei = p.frei.toUpperCase();
-      out.push(p);
-    });
-    if (!out.length) throw new Error('0');
+    const out = await parseProductsFile(f);
     dialog(t('importQ'), t('importText', { x: out.length }), t('replace'), async () => {
       const { data, error } = await sb.rpc('replace_products', { p_rows: out });
       if (error) { toast(errText(error).replace(/<[^>]+>/g, '')); return; }
@@ -434,6 +447,28 @@ async function importProducts(inp) {
       closeOv('menuOv'); toast(t('imported', { x: data }));
     });
   } catch (e) { toast(t('importErr', { x: e.message })); }
+}
+
+// Super-Admin: Produktliste einer beliebigen Firma ersetzen
+async function superImport(inp, fid, name) {
+  const f = inp.files[0]; inp.value = ''; if (!f) return;
+  try {
+    const out = await parseProductsFile(f);
+    dialog(t('importQ'), `<b>${esc(name)}</b><br>` + t('importText', { x: out.length }), t('replace'), async () => {
+      const { data, error } = await sb.rpc('super_replace_products', { p_firm: fid, p_rows: out });
+      if (error) { toast(errText(error).replace(/<[^>]+>/g, '')); return; }
+      toast(t('imported', { x: data })); openFirms();
+    });
+  } catch (e) { toast(t('importErr', { x: e.message })); }
+}
+
+// Super-Admin: Produktliste einer beliebigen Firma als Excel herunterladen
+async function superExport(fid, name) {
+  try {
+    await loadXLSX();
+    const { data, error } = await sb.rpc('super_firm_products', { p_firm: fid }); if (error) throw error;
+    writeProductsXlsx(data || [], 'produktliste-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.xlsx');
+  } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
 }
 
 boot();

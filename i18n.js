@@ -181,6 +181,8 @@ const I18N = {
   create:       ['Anlegen', 'Créer', 'Crea', 'Create'],
   firmsT:       ['Firmen ({x})', 'Entreprises ({x})', 'Aziende ({x})', 'Companies ({x})'],
   firmCreated:  ['Firma angelegt. Diesen Link dem Firmen-Admin schicken:', 'Entreprise créée. Envoyer ce lien à l’admin de l’entreprise :', 'Azienda creata. Invia questo link all’admin dell’azienda:', 'Company created. Send this link to the company admin:'],
+  importShort:  ['Import', 'Import', 'Importa', 'Import'],
+  exportShort:  ['Export', 'Export', 'Esporta', 'Export'],
   adminLink:    ['Admin-Link', 'Lien admin', 'Link admin', 'Admin link'],
   firmStats:    ['{m} Mitarbeiter · {p} Produkte', '{m} collaborateurs · {p} produits', '{m} collaboratori · {p} prodotti', '{m} staff · {p} products'],
   saveFirmAddr: ['Adressen als Firmen-Standard speichern', 'Enregistrer les adresses comme standard de l’entreprise', 'Salva gli indirizzi come standard aziendale', 'Save addresses as company default'],
