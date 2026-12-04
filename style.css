@@ -183,17 +183,53 @@ details.var summary::-webkit-details-marker{display:none}
   .labels .grid{margin:0;padding:0;gap:6px}
   @page{size:A4;margin:12mm}
 }
+.field select{width:100%;border:0;font-size:17px;padding:4px 0;background:transparent;color:var(--ink);font-family:inherit;-webkit-appearance:none;appearance:none}
+.field select:focus,.inp select:focus{outline:none}
+.inp select.sel{flex:1;min-width:0;border:0;background:transparent;font-size:16px;font-weight:600;padding:14px 0;font-family:inherit;color:var(--ink);-webkit-appearance:none;appearance:none}
+.paper .tr2{display:block;color:#555;font-weight:normal}
 
-/* Firmen */
-.firmchip{display:flex;width:fit-content;align-items:center;gap:6px;margin-top:2px;border:0;background:#2a2c31;color:#c9ccd2;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px}
-.demotag{display:none;background:var(--orange);color:var(--ink);font-size:10px;font-weight:900;letter-spacing:.6px;padding:2px 6px;border-radius:5px}
-body.is-demo .firmchip .demotag{display:inline-block}
-body.is-demo .appbar{box-shadow:inset 0 -4px 0 var(--orange)}
-.firmbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--bg);border:2px solid transparent;border-radius:16px;padding:16px;margin-bottom:10px}
-.firmbtn.on{border-color:var(--orange);background:#fff}
-.firmbtn .t{flex:1}.firmbtn b{display:block;font-size:17px}.firmbtn small{color:var(--muted);font-size:13px}
-.firmbtn .demotag{display:inline-block}
-.paper{position:relative}
-.paper .wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:140px;font-weight:900;color:rgba(255,138,0,.18);transform:rotate(-25deg);pointer-events:none;z-index:0}
-.paper .demobar{background:#ff8a00;color:#000;font-weight:800;text-align:center;padding:6px;margin-bottom:8px;border:2px solid #000}
-@media print{.paper .wm{color:rgba(0,0,0,.12)} .paper .demobar{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* Firmenleiste */
+.firmbar{max-width:620px;margin:0 auto;padding:10px 16px 0;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);font-weight:600}
+.firmbar:empty{display:none}
+.firmbar b{color:var(--ink)}
+.firmbar .sp{flex:1}
+.firmbar button{border:0;background:var(--ink);color:#fff;border-radius:99px;padding:7px 14px;font-size:13px;font-weight:800}
+.firmbar .off{background:var(--amberbg);color:var(--amber);border-radius:99px;padding:3px 9px;font-size:12px}
+
+/* Login */
+.auth{position:fixed;inset:0;z-index:40;background:var(--ink);color:#fff;display:none;overflow:auto;padding:calc(var(--safeT) + 40px) 22px calc(var(--safeB) + 30px)}
+.auth.open{display:block}
+.authbox{max-width:420px;margin:0 auto}
+.authlogo{width:64px;height:64px;border-radius:16px;background:var(--orange);display:grid;place-items:center;box-shadow:inset 0 0 0 5px var(--ink),0 0 0 3px var(--orange)}
+.authlogo b{font-size:17px;font-weight:900;color:var(--ink)}
+.authbox h1{font-size:30px;margin:18px 0 6px;letter-spacing:-.5px}
+.authbox p{color:#b3b7bf;line-height:1.45;margin:0 0 8px}
+.authbox p b{color:#fff}
+.authbox .lbl{color:#9a9ea7}
+.authbox .inp{background:#2a2c31}
+.authbox .inp input{color:#fff}
+.authbox .btn.ghost{background:#2a2c31;color:#fff}
+.authbox .msg{margin-top:14px;padding:12px 14px;border-radius:14px;background:#2a2c31;color:#e6e7ea;font-size:14px;line-height:1.4}
+.authbox .msg.err{background:rgba(217,48,37,.2);color:#ffb4ae}
+.tlink{display:block;width:100%;background:none;border:0;color:#9a9ea7;font-size:14px;font-weight:600;padding:14px 0 0;text-align:center}
+.inp.sm input{font-size:17px;font-weight:600;padding:14px 0}
+
+/* Menü: Konto & Verwaltung */
+.acct{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:16px;padding:12px 14px;margin-top:14px}
+.acct .t{flex:1;min-width:0;font-size:14px;color:var(--muted)}
+.acct .t b{display:block;font-size:16px;color:var(--ink)}
+.acct button{border:0;background:#fff;border-radius:12px;padding:9px 12px;font-weight:700;font-size:13px}
+.rowbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:var(--bg);border-radius:14px;padding:14px;margin-top:8px;font-size:15px;font-weight:700;color:var(--ink)}
+.rowbtn small{display:block;font-weight:500;color:var(--muted);font-size:13px}
+.rowbtn .t{flex:1;min-width:0}
+.mlist{margin-top:8px}
+.mrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.mrow .t{flex:1;min-width:0}
+.mrow small{color:var(--muted)}
+.mrow button{border:0;background:var(--redbg);color:var(--red);border-radius:10px;padding:7px 10px;font-weight:700;font-size:12px}
+.qrbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px;text-align:center}
+.qrbox svg{width:220px;height:220px}
+.qrbox code{display:block;word-break:break-all;font-size:12px;color:var(--muted);margin-top:8px}
+.btn2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn2 .btn{font-size:16px;padding:15px}
+#dlgOv{z-index:30}

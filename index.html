@@ -35,33 +35,36 @@
 
 <header class="appbar">
   <div class="logo"><b>ADR</b></div>
-  <h1>ADR Scan<button class="firmchip" onclick="openFirms()"><span id="firmName">KIBAG</span><span class="demotag">DEMO</span> ▾</button></h1>
+  <h1>ADR Scan<small data-i18n="sub">Beförderungspapier</small></h1>
   <button class="iconbtn" onclick="openMenu()" aria-label="Einstellungen"><svg class="i"><use href="#i-gear"/></svg></button>
 </header>
+
+<div class="firmbar" id="firmBar"></div>
 
 <main id="app">
   <section class="hero" id="hero"></section>
 
-  <div class="sec"><h3>Ladung</h3><span class="cnt" id="cnt"></span></div>
+  <div class="sec"><h3 data-i18n="load">Ladung</h3><span class="cnt" id="cnt"></span></div>
   <div class="card" id="positions"></div>
 
-  <div class="sec"><h3>Transport</h3></div>
+  <div class="sec"><h3 data-i18n="transport">Transport</h3></div>
   <div class="card">
     <div class="row2">
-      <div class="field"><label>Fahrzeug</label><input id="fz" placeholder="SG 123456" oninput="saveHead()" autocomplete="off"></div>
-      <div class="field"><label>Datum</label><input id="datum" type="date" oninput="saveHead()"></div>
+      <div class="field"><label data-i18n="vehicle">Fahrzeug</label><input id="fz" placeholder="SG 123456" oninput="saveHead()" autocomplete="off"></div>
+      <div class="field"><label data-i18n="date">Datum</label><input id="datum" type="date" oninput="saveHead()"></div>
     </div>
-    <div class="field"><label>Lade-/Entladeort</label><input id="ort" placeholder="Baustelle, Ort" oninput="saveHead()" autocomplete="off"></div>
+    <div class="field"><label data-i18n="place">Lade-/Entladeort</label><input id="ort" data-i18n-ph="placePh" placeholder="Baustelle, Ort" oninput="saveHead()" autocomplete="off"></div>
+    <div class="field"><label data-i18n="paperLang">Sprache Beförderungspapier</label><select id="plang" onchange="saveHead()"></select></div>
   </div>
 
-  <button class="linkbtn" onclick="newTransport()"><svg class="i"><use href="#i-trash"/></svg> Neuer Transport</button>
+  <button class="linkbtn" onclick="newTransport()"><svg class="i"><use href="#i-trash"/></svg> <span data-i18n="newTransport">Neuer Transport</span></button>
 </main>
 
 <nav class="dock">
   <div class="in">
-    <button class="dockbtn" onclick="openSearch()"><svg class="i"><use href="#i-search"/></svg>Suchen</button>
-    <button class="scanbtn" onclick="openScanner()"><svg class="i"><use href="#i-scan"/></svg>Scannen</button>
-    <button class="dockbtn" onclick="showPaper()"><svg class="i"><use href="#i-doc"/></svg>Papier</button>
+    <button class="dockbtn" onclick="openSearch()"><svg class="i"><use href="#i-search"/></svg><span data-i18n="search">Suchen</span></button>
+    <button class="scanbtn" onclick="openScanner()"><svg class="i"><use href="#i-scan"/></svg><span data-i18n="scan">Scannen</span></button>
+    <button class="dockbtn" onclick="showPaper()"><svg class="i"><use href="#i-doc"/></svg><span data-i18n="paper">Papier</span></button>
   </div>
 </nav>
 
@@ -69,12 +72,12 @@
 <div class="scan" id="scanOv">
   <div class="top">
     <button class="iconbtn" onclick="closeScanner()" aria-label="Schliessen"><svg class="i"><use href="#i-x"/></svg></button>
-    <h2>Code scannen</h2>
+    <h2 data-i18n="scanTitle">Code scannen</h2>
   </div>
   <div id="reader"></div>
   <div class="bot">
-    <div class="msg" id="scanMsg">QR-Etikett oder Strichcode in den Rahmen halten</div>
-    <label class="photo"><svg class="i"><use href="#i-camera"/></svg> Foto vom Code machen
+    <div class="msg" id="scanMsg"></div>
+    <label class="photo"><svg class="i"><use href="#i-camera"/></svg> <span data-i18n="photo">Foto vom Code machen</span>
       <input type="file" accept="image/*" capture="environment" style="display:none" onchange="scanPhoto(this)">
     </label>
   </div>
@@ -85,20 +88,12 @@
   <div class="grab"></div>
   <h2 id="searchTitle">Produkt suchen</h2>
   <div class="lead" id="searchHint"></div>
-  <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="z.B. Z71, Propan, 1120" oninput="renderSearch()" autocomplete="off"></div>
+  <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" data-i18n-ph="searchPh" placeholder="z.B. Z71, Propan, 1120" oninput="renderSearch()" autocomplete="off"></div>
   <div class="res" id="searchList"></div>
 </div></div>
 
 <!-- Menge -->
 <div class="ov" id="addOv"><div class="sheet" id="addSheet"></div></div>
-
-<!-- Firma wählen -->
-<div class="ov" id="firmOv"><div class="sheet">
-  <div class="grab"></div>
-  <h2>Firma wählen</h2>
-  <div class="lead">Jede Firma hat ihre eigene Ladung, Einstellungen und gelernten Codes.</div>
-  <div id="firmList" style="margin-top:12px"></div>
-</div></div>
 
 <!-- Dialog -->
 <div class="ov" id="dlgOv"><div class="sheet" id="dlgSheet"></div></div>
@@ -106,29 +101,42 @@
 <!-- Menü -->
 <div class="ov" id="menuOv"><div class="sheet">
   <div class="grab"></div>
-  <h2>Einstellungen</h2>
-  <button class="btn ghost" onclick="closeOv('menuOv');openFirms()">Firma wechseln</button>
-  <button class="btn dark" onclick="showLabels()"><svg class="i"><use href="#i-qr"/></svg> QR-Etiketten drucken</button>
-  <span class="lbl">Absender</span><div class="inp"><textarea id="sAbs" rows="3" style="flex:1;border:0;background:transparent;font:inherit;font-size:15px;padding:12px 0;resize:vertical"></textarea></div>
-  <span class="lbl">Empfänger</span><div class="inp"><textarea id="sEmp" rows="3" style="flex:1;border:0;background:transparent;font:inherit;font-size:15px;padding:12px 0;resize:vertical"></textarea></div>
-  <span class="lbl">Beförderer</span><div class="inp"><textarea id="sBef" rows="3" style="flex:1;border:0;background:transparent;font:inherit;font-size:15px;padding:12px 0;resize:vertical"></textarea></div>
-  <details class="var"><summary>Gelernte Strichcodes (<span id="learnCount">0</span>) übertragen ›</summary>
-    <div class="note">Text kopieren und auf einem anderen Handy hier einfügen.</div>
+  <h2 data-i18n="settings">Einstellungen</h2>
+  <div id="acctBox"></div>
+  <span class="lbl" data-i18n="appLang">Sprache der App</span><div class="inp"><select id="sLang" class="sel"></select></div>
+  <span class="lbl" data-i18n="paperLangDef">Standard-Sprache Beförderungspapier</span><div class="inp"><select id="sPlang" class="sel"></select></div>
+  <button class="btn dark" onclick="showLabels()"><svg class="i"><use href="#i-qr"/></svg> <span data-i18n="printLabels">QR-Etiketten drucken</span></button>
+  <span class="lbl" data-i18n="sender">Absender</span><div class="inp"><textarea id="sAbs" rows="3" style="flex:1;border:0;background:transparent;font:inherit;font-size:15px;padding:12px 0;resize:vertical"></textarea></div>
+  <span class="lbl" data-i18n="consignee">Empfänger</span><div class="inp"><textarea id="sEmp" rows="3" style="flex:1;border:0;background:transparent;font:inherit;font-size:15px;padding:12px 0;resize:vertical"></textarea></div>
+  <span class="lbl" data-i18n="carrier">Beförderer</span><div class="inp"><textarea id="sBef" rows="3" style="flex:1;border:0;background:transparent;font:inherit;font-size:15px;padding:12px 0;resize:vertical"></textarea></div>
+  <details class="var"><summary id="learnSum"></summary>
+    <div class="note" data-i18n="copyNote"></div>
     <textarea id="learnTxt" rows="4" style="width:100%;font-size:12px;margin-top:8px;border-radius:10px;border:1px solid var(--line);padding:8px"></textarea>
-    <button class="btn ghost" style="background:#fff" onclick="importLearned()">Einfügen übernehmen</button>
+    <button class="btn ghost" style="background:#fff" onclick="importLearned()" data-i18n="importBtn">Einfügen übernehmen</button>
   </details>
-  <div class="note">Stammdaten: Gefahrenstoffliste Stand 03.09.2026 · <span id="nProd"></span> Produkte</div>
-  <button class="btn pri" onclick="saveSettings()">Speichern</button>
+  <div id="adminBox"></div>
+  <div class="note" id="masterNote"></div>
+  <button class="btn pri" onclick="saveSettings()" data-i18n="save">Speichern</button>
 </div></div>
 
 <div class="toast" id="toast"></div>
+
+<!-- Login / Einladung -->
+<div class="auth" id="authOv"><div class="authbox">
+  <div class="authlogo"><b>ADR</b></div>
+  <h1>ADR Scan</h1>
+  <div id="authBody"></div>
+</div></div>
+
+<!-- Allgemeines Blatt (Links, Archiv, Firmen) -->
+<div class="ov" id="infoOv"><div class="sheet" id="infoSheet"></div></div>
 
 <!-- Papier -->
 <div class="view" id="paperView">
   <div class="bar">
     <button class="iconbtn" onclick="hideView()"><svg class="i"><use href="#i-back"/></svg></button>
-    <h2>Beförderungspapier</h2>
-    <button class="btn pri" onclick="doPrint('paper')"><svg class="i"><use href="#i-print"/></svg> PDF / Drucken</button>
+    <h2 data-i18n="paperTitle">Beförderungspapier</h2>
+    <button class="btn pri" onclick="doPrint('paper')"><svg class="i"><use href="#i-print"/></svg> <span data-i18n="printPdf">PDF / Drucken</span></button>
   </div>
   <div class="sheetpaper"><div id="paper"></div></div>
 </div>
@@ -137,15 +145,19 @@
 <div class="view labels" id="labelView">
   <div class="bar">
     <button class="iconbtn" onclick="hideView()"><svg class="i"><use href="#i-back"/></svg></button>
-    <h2>QR-Etiketten</h2>
-    <button class="btn pri" onclick="doPrint('labels')"><svg class="i"><use href="#i-print"/></svg> Drucken</button>
+    <h2 data-i18n="labels">QR-Etiketten</h2>
+    <button class="btn pri" onclick="doPrint('labels')"><svg class="i"><use href="#i-print"/></svg> <span data-i18n="print">Drucken</span></button>
   </div>
   <div class="grid" id="labelGrid"></div>
 </div>
 
 <script src="qrcode.js"></script>
 <script src="html5-qrcode.min.js"></script>
-<script src="produkte.js"></script>
+<script src="demo.js"></script>
+<script src="i18n.js"></script>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
 <script src="app.js"></script>
+<script src="cloud.js"></script>
 </body>
 </html>
