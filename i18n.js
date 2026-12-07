@@ -195,6 +195,9 @@ const I18N = {
 
   // Ansichten
   paperTitle: ['Beförderungspapier', 'Document de transport', 'Documento di trasporto', 'Transport document'],
+  viewOnly:     ['Ansicht', 'Aperçu', 'Anteprima', 'Preview'],
+  viewBtn:      ['Ansehen', 'Voir', 'Vedi', 'View'],
+  firmSwitch:   ['Firma wechseln', 'Changer d’entreprise', 'Cambia azienda', 'Switch company'],
   location:     ['Standort', 'Site', 'Sede', 'Site'],
   chooseLoc:    ['Wo arbeitest du?', 'Où travailles-tu ?', 'Dove lavori?', 'Where do you work?'],
   chooseLocLead:['Die Adresse deines Standorts kommt als Absender aufs Beförderungspapier. Du kannst ihn später unter ⚙︎ ändern.', 'L’adresse de ton site figure comme expéditeur sur le document de transport. Modifiable plus tard sous ⚙︎.', 'L’indirizzo della tua sede appare come mittente sul documento di trasporto. Modificabile più tardi in ⚙︎.', 'Your site’s address is printed as consignor on the transport document. You can change it later under ⚙︎.'],

@@ -54,12 +54,12 @@ function enterFirm(list) {
 }
 
 async function startFirm() {
-  if (CTX && CTX.member) enterFirm(gstore.get('prod_' + firm().id, []));     // sofort aus dem Handy-Speicher
+  if (CTX && CTX.member && !CTX.member._view) enterFirm(gstore.get('prod_' + firm().id, []));     // sofort aus dem Handy-Speicher
   try {
     const { data, error } = await sb.rpc('my_context'); if (error) throw error;
     CTX = data; gstore.set('ctx', CTX);
     if (!CTX.member) {
-      if (CTX.is_super) { startDemo(); return; }      // Super-Admin ohne eigene Firma: Demo + Verwaltung
+      if (CTX.is_super) { await startSuperView(gstore.get('superFirm', null)); return; }   // Super-Admin: hochgeladene Produkte einer Firma ansehen
       showAuth('nofirm'); return;
     }
     const { data: rows, error: e2 } = await sb.from('products').select('data,pos').order('pos'); if (e2) throw e2;
@@ -226,7 +226,7 @@ function doLogout(force) {
 
 // ---------- Gelernte Codes & Archiv teilen ----------
 async function syncCodes() {
-  if (MODE !== 'firm' || !sb) return;
+  if (MODE !== 'firm' || !sb || isView()) return;
   try {
     const { data, error } = await sb.from('learned_codes').select('code,family'); if (error) throw error;
     const server = {}; data.forEach(r => server[r.code] = r.family);
@@ -236,18 +236,18 @@ async function syncCodes() {
   } catch (e) {}
 }
 window.onLearn = async (code, family) => {
-  if (MODE !== 'firm' || !sb) return;
+  if (MODE !== 'firm' || !sb || isView()) return;
   try { await sb.from('learned_codes').upsert({ firm_id: firm().id, code, family }); } catch (e) {}   // sonst beim nächsten Sync
 };
 window.onPaperPrinted = () => {
-  if (MODE !== 'firm' || !sb || ARCHIVE_VIEW) return;
+  if (MODE !== 'firm' || !sb || ARCHIVE_VIEW || isView()) return;
   const pts = r2(positions.map(calc).reduce((s, r) => s + (r.punkte || 0), 0));
   const q = store.get('pendingPapers', []);
   q.push({ firm_id: firm().id, vehicle: head.fz || '', points: pts, data: { html: document.getElementById('paper').innerHTML, place: head.ort || '', date: head.datum || '', location: (curLoc() || {}).name || '' } });
   store.set('pendingPapers', q); flushPapers();
 };
 async function flushPapers() {
-  if (MODE !== 'firm' || !sb) return;
+  if (MODE !== 'firm' || !sb || isView()) return;
   const q = store.get('pendingPapers', []); if (!q.length) return;
   try { const { error } = await sb.from('papers').insert(q); if (error) throw error; store.set('pendingPapers', []); } catch (e) {}
 }
@@ -261,7 +261,9 @@ const rowbtn = (fn, icon, title, sub) => `<button class="rowbtn" onclick="${fn}"
 function renderAccount() {
   const a = document.getElementById('acctBox'), ad = document.getElementById('adminBox');
   if (!sb) { a.innerHTML = ''; ad.innerHTML = ''; return; }
-  if (MODE === 'firm') {
+  if (MODE === 'firm' && isView()) {
+    a.innerHTML = `<div class="acct"><div class="t"><b>${esc(firm().name)}</b>${t('superAdmin')} · ${t('viewOnly')}</div><button onclick="doLogout()">${t('logout')}</button></div>`;
+  } else if (MODE === 'firm') {
     const m = CTX.member;
     a.innerHTML = `<div class="acct"><div class="t"><b>${esc(m.firm.name)}</b>${esc(m.display_name || '')} · ${t(m.role === 'admin' ? 'roleAdmin' : 'roleWorker')}</div><button onclick="doLogout()">${t('logout')}</button></div>`;
   } else if (isSuper()) {
@@ -271,7 +273,7 @@ function renderAccount() {
   }
   let h = '';
   if (MODE === 'firm' && LOCS.length) { const l = curLoc(); h += rowbtn("closeOv('menuOv');openLocPicker()", 'search', t('locChange'), l ? esc(l.name) : t('locNone')); }
-  if (MODE === 'firm') h += rowbtn('openArchive()', 'doc', t('archive'));
+  if (MODE === 'firm' && !isView()) h += rowbtn('openArchive()', 'doc', t('archive'));
   if (isAdmin()) {
     h += `<span class="lbl">${t('adminArea')}</span>` +
       rowbtn("makeInvite('worker')", 'qr', t('invWorker')) +
@@ -282,7 +284,7 @@ function renderAccount() {
       `<label class="rowbtn">${ic('plus')}<span class="t">${t('importList')}<small>${t('importNote')}</small></span><input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importProducts(this)"></label>` +
       rowbtn('saveFirmAddress()', 'check', t('saveFirmAddr'));
   }
-  if (isSuper()) h += `<span class="lbl">${t('superAdmin')}</span>` + rowbtn('openFirms()', 'gear', t('firmsT', { x: '…' })) + rowbtn('newFirmForm()', 'plus', t('newFirm'));
+  if (isSuper()) h += `<span class="lbl">${t('superAdmin')}</span>` + (isView() ? rowbtn('pickViewFirm()', 'search', t('firmSwitch'), esc(firm().name)) : '') + rowbtn('openFirms()', 'gear', t('firmsT', { x: '…' })) + rowbtn('newFirmForm()', 'plus', t('newFirm'));
   ad.innerHTML = h;
 }
 
@@ -346,7 +348,7 @@ async function openPaper(id) {
 async function openFirms() {
   try {
     const { data, error } = await sb.rpc('list_firms'); if (error) throw error;
-    info(`<h2>${t('firmsT', { x: data.length })}</h2><div class="mlist">${data.map(f => `<div class="mrow"><div class="t"><b>${esc(f.name)}</b><br><small>${t('firmStats', { m: f.members, p: f.products })}</small></div><button style="background:var(--bg);color:var(--ink)" onclick="superInvite('${f.id}')">${t('adminLink')}</button><button style="background:var(--bg);color:var(--ink)" onclick="superExport('${f.id}','${esc(f.name).replace(/'/g, '')}')">${t('exportShort')}</button><label class="firmimp">${t('importShort')}<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="superImport(this,'${f.id}','${esc(f.name).replace(/'/g, '')}')"></label><label class="firmimp">${t('locShort')} ↑<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importLocs(this,'${f.id}','${esc(f.name).replace(/'/g, '')}')"></label><button style="background:var(--bg);color:var(--ink)" onclick="superExportLocs('${f.id}','${esc(f.name).replace(/'/g, '')}')">${t('locShort')} ↓</button><button onclick="deleteFirm('${f.id}','${esc(f.name).replace(/'/g, '')}')">${t('deleteFirm')}</button></div>`).join('')}</div>
+    info(`<h2>${t('firmsT', { x: data.length })}</h2><div class="mlist">${data.map(f => `<div class="mrow"><div class="t"><b>${esc(f.name)}</b><br><small>${t('firmStats', { m: f.members, p: f.products })}</small></div><button style="background:var(--orange);color:var(--ink)" onclick="startSuperView('${f.id}')">${t('viewBtn')}</button><button style="background:var(--bg);color:var(--ink)" onclick="superInvite('${f.id}')">${t('adminLink')}</button><button style="background:var(--bg);color:var(--ink)" onclick="superExport('${f.id}','${esc(f.name).replace(/'/g, '')}')">${t('exportShort')}</button><label class="firmimp">${t('importShort')}<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="superImport(this,'${f.id}','${esc(f.name).replace(/'/g, '')}')"></label><label class="firmimp">${t('locShort')} ↑<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importLocs(this,'${f.id}','${esc(f.name).replace(/'/g, '')}')"></label><button style="background:var(--bg);color:var(--ink)" onclick="superExportLocs('${f.id}','${esc(f.name).replace(/'/g, '')}')">${t('locShort')} ↓</button><button onclick="deleteFirm('${f.id}','${esc(f.name).replace(/'/g, '')}')">${t('deleteFirm')}</button></div>`).join('')}</div>
       <button class="btn pri" onclick="newFirmForm()">${t('newFirm')}</button><button class="btn ghost" onclick="closeOv('infoOv')">${t('close')}</button>`);
   } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
 }
@@ -469,12 +471,37 @@ async function superExport(fid, name) {
   } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
 }
 
+// ---------- Super-Admin: hochgeladene Produkte einer Firma ansehen (nur lesen, nichts wird gespeichert) ----------
+const isView = () => !!(CTX && CTX.member && CTX.member._view);
+async function startSuperView(fid) {
+  try {
+    const { data: firms, error } = await sb.from('firms').select('id,name,address,paper_lang').order('created_at'); if (error) throw error;
+    if (!firms.length) { startDemo(); return; }
+    const f = firms.find(x => x.id === fid) || firms.find(x => !/demo/i.test(x.name)) || firms[0];
+    const { data: prods, error: e2 } = await sb.rpc('super_firm_products', { p_firm: f.id }); if (e2) throw e2;
+    gstore.set('superFirm', f.id);
+    CTX.member = { role: 'super', display_name: t('superAdmin'), location_id: gstore.get('vloc_' + f.id, null), _view: true,
+                   firm: { id: f.id, name: f.name, address: f.address || '', paper_lang: f.paper_lang || 'de' } };
+    OFFLINE = false; closeOv('infoOv'); closeOv('menuOv');
+    enterFirm(prods || []);
+    loadLocations();
+    toast(f.name);
+  } catch (e) { startDemo(); toast(errText(e).replace(/<[^>]+>/g, '')); }
+}
+async function pickViewFirm() {
+  try {
+    const { data, error } = await sb.from('firms').select('id,name').order('created_at'); if (error) throw error;
+    info(`<h2>${t('firmSwitch')}</h2><div class="res">${data.map(f => `<button onclick="startSuperView('${f.id}')"><span class="tag ${f.id === firm().id ? 'bk4' : ''}">${f.id === firm().id ? '✓' : '🏢'}</span><span class="t"><b>${esc(f.name)}</b></span></button>`).join('')}</div>
+      <button class="btn ghost" onclick="closeOv('infoOv')">${t('close')}</button>`);
+  } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
+}
+
 // ---------- Standorte (Werke) ----------
 let LOCS = [];
 const curLoc = () => (MODE === 'firm' && CTX && CTX.member) ? LOCS.find(l => l.id === CTX.member.location_id) || null : null;
 async function loadLocations() {
   try {
-    const { data, error } = await sb.from('locations').select('id,name,address,pos').order('pos'); if (error) throw error;
+    const { data, error } = await sb.from('locations').select('id,name,address,pos').eq('firm_id', firm().id).order('pos'); if (error) throw error;
     LOCS = data || []; gstore.set('loc_' + firm().id, LOCS);
   } catch (e) { /* offline: gespeicherte Liste */ }
   applyLocToSettings(); renderLoc();
@@ -508,10 +535,10 @@ function renderLocList() {
     `<button onclick="pickLoc('${l.id}')"><span class="tag ${cur && cur.id === l.id ? 'bk4' : ''}">${cur && cur.id === l.id ? '✓' : '📍'}</span><span class="t"><b>${esc(l.name)}</b><small>${esc((l.address || '').replace(/\n/g, ', '))}</small></span></button>`).join('');
 }
 async function pickLoc(id) {
-  CTX.member.location_id = id; gstore.set('ctx', CTX);
+  CTX.member.location_id = id; if (isView()) gstore.set('vloc_' + firm().id, id); else gstore.set('ctx', CTX);
   applyLocToSettings(); renderLoc(); closeOv('infoOv');
   const l = curLoc(); toast(t('location') + ': ' + (l ? l.name : ''));
-  try { await sb.rpc('set_my_location', { p_loc: id }); } catch (e) { }
+  if (!isView()) try { await sb.rpc('set_my_location', { p_loc: id }); } catch (e) { }
 }
 
 // Admin: Standorte verwalten
