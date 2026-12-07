@@ -36,6 +36,7 @@
 <header class="appbar">
   <div class="logo"><b>ADR</b></div>
   <h1>ADR Scan<small data-i18n="sub">Beförderungspapier</small></h1>
+  <span class="netbadge" id="netBadge"></span>
   <button class="iconbtn" onclick="openMenu()" aria-label="Einstellungen"><svg class="i"><use href="#i-gear"/></svg></button>
 </header>
 
@@ -134,11 +135,18 @@
 <!-- Papier -->
 <div class="view" id="paperView">
   <div class="bar">
-    <button class="iconbtn" onclick="hideView()"><svg class="i"><use href="#i-back"/></svg></button>
+    <button class="iconbtn" onclick="hideView()" aria-label="Zurück"><svg class="i"><use href="#i-back"/></svg></button>
     <h2 data-i18n="paperTitle">Beförderungspapier</h2>
-    <button class="btn pri" onclick="doPrint('paper')"><svg class="i"><use href="#i-print"/></svg> <span data-i18n="printPdf">PDF / Drucken</span></button>
+    <button class="iconbtn" onclick="doPrint('paper')" aria-label="Drucken"><svg class="i"><use href="#i-print"/></svg></button>
+    <button class="btn pri" id="pdfBtn" onclick="savePdf()"><svg class="i"><use href="#i-doc"/></svg> <span data-i18n="savePdf">PDF speichern</span></button>
   </div>
-  <div class="sheetpaper"><div id="paper"></div></div>
+  <div class="pzoom" id="pzoom"><div class="pstage" id="pstage"><div class="sheetpaper"><div id="paper"></div></div></div></div>
+  <div class="zoombar">
+    <button onclick="zoomBy(1/1.25)" aria-label="Verkleinern"><svg class="i"><use href="#i-minus"/></svg></button>
+    <button class="zval" id="zval" onclick="zoomFit()">100%</button>
+    <button onclick="zoomBy(1.25)" aria-label="Vergrössern"><svg class="i"><use href="#i-plus"/></svg></button>
+  </div>
+</div>
 </div>
 
 <!-- Etiketten -->

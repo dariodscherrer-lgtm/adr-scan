@@ -75,15 +75,9 @@ async function startFirm() {
 
 // ---------- Firmenleiste ----------
 function renderFirmBar() {
-  const el = document.getElementById('firmBar');
-  if (MODE === 'demo') {
-    el.innerHTML = `<span>${t('demoBanner')}${isSuper() ? ' · <b>' + t('superAdmin') + '</b>' : ''}</span><span class="sp"></span>` +
-      (sb && !isSuper() ? `<button onclick="showAuth('start')">${t('loginBtn')}</button>` : '');
-  } else {
-    const m = CTX.member;
-    el.innerHTML = `<span><b>${esc(m.firm.name)}</b> · ${esc(m.display_name || '')}${m.display_name ? ' · ' : ''}${t(m.role === 'admin' ? 'roleAdmin' : 'roleWorker')}</span><span class="sp"></span>` +
-      (OFFLINE ? `<span class="off">${t('offline')}</span>` : '');
-  }
+  // Keine eigene Leiste mehr oben (Firma/Demo/Konto stehen im Menü ⚙︎). Nur «Offline» klein in der Kopfzeile.
+  const fb = document.getElementById('firmBar'); if (fb) fb.innerHTML = '';
+  const nb = document.getElementById('netBadge'); if (nb) nb.textContent = (MODE === 'firm' && OFFLINE) ? t('offShort') : '';
 }
 window.addEventListener('online', () => { if (MODE === 'firm' && sb) startFirm(); });
 

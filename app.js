@@ -293,15 +293,66 @@ function showPaper(){
   </div>`;
   showView('paperView');
 }
-// Papier auf schmalen Bildschirmen auf Bildschirmbreite verkleinern (Druck bleibt A4)
-function fitPaper(){
-  const box = document.querySelector('#paperView .sheetpaper'), p = box && box.querySelector('.paper');
-  if(!p || box.offsetParent===null) return;
-  const cs = getComputedStyle(box), avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  p.style.zoom = Math.min(1, avail / 720);
+// ---------- Papier-Ansicht: ganze Seite, zoomen (Knöpfe + zwei Finger), PDF speichern ----------
+const PAPER_W = 760;                // Breite der Seite (inkl. Rand) in Pixeln
+let pScale = 1;
+function paperFitScale(){ const z = document.getElementById('pzoom'); return Math.min(1, (z.clientWidth - 16) / PAPER_W); }
+function setZoom(s, keepCenter){
+  const z = document.getElementById('pzoom'), st = document.getElementById('pstage'), sp = st.querySelector('.sheetpaper');
+  const fit = paperFitScale(); s = Math.max(fit * 0.6, Math.min(4, s));
+  const cx = keepCenter ? (z.scrollLeft + z.clientWidth / 2) / pScale : 0, cy = keepCenter ? (z.scrollTop + z.clientHeight / 2) / pScale : 0;
+  pScale = s;
+  sp.style.transform = 'scale(' + s + ')';
+  st.style.width = (PAPER_W * s) + 'px'; st.style.height = (sp.offsetHeight * s) + 'px';
+  if (keepCenter) { z.scrollLeft = cx * s - z.clientWidth / 2; z.scrollTop = cy * s - z.clientHeight / 2; }
+  document.getElementById('zval').textContent = Math.round(s / fit * 100) + '%';
 }
+function zoomBy(f){ setZoom(pScale * f, true); }
+function zoomFit(){ setZoom(paperFitScale()); const z = document.getElementById('pzoom'); z.scrollTop = 0; z.scrollLeft = 0; }
+function fitPaper(){ if (document.getElementById('paperView').style.display === 'flex') zoomFit(); }
 window.addEventListener('resize', fitPaper);
-function showView(id){ document.querySelectorAll('.view').forEach(v=>v.style.display='none'); document.getElementById(id).style.display='block'; ['app'].forEach(x=>document.getElementById(x).style.display='none'); document.querySelector('.appbar').style.display='none'; document.querySelector('.dock').style.display='none'; const fb=document.getElementById('firmBar'); if(fb) fb.style.display='none'; window.scrollTo(0,0); if(id==='paperView') fitPaper(); }
+(function pinch(){
+  let d0 = 0, s0 = 1;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  document.addEventListener('touchstart', e => { if (e.touches.length === 2 && e.target.closest('#pzoom')) { d0 = dist(e.touches); s0 = pScale; } }, {passive:true});
+  document.addEventListener('touchmove', e => { if (d0 && e.touches.length === 2) { e.preventDefault(); setZoom(s0 * dist(e.touches) / d0, true); } }, {passive:false});
+  document.addEventListener('touchend', e => { if (e.touches.length < 2) d0 = 0; });
+})();
+
+function loadScript(src){ return new Promise((ok, no) => { if (document.querySelector('script[data-src="'+src+'"]')) return ok(); const s = document.createElement('script'); s.src = src; s.dataset.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+async function savePdf(){
+  const btn = document.getElementById('pdfBtn'); if (btn.disabled) return; btn.disabled = true;
+  toast(t('pdfMaking'));
+  try {
+    await loadScript('html2canvas.min.js'); await loadScript('jspdf.umd.min.js');
+    // Seite ohne Zoom in voller Grösse rendern
+    const src = document.querySelector('#paper .paper') || document.getElementById('paper');
+    const clone = src.cloneNode(true); const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:-10000px;top:0;width:720px;background:#fff;padding:0';
+    clone.style.zoom = 1; clone.style.width = '720px'; box.appendChild(clone); document.body.appendChild(box);
+    const canvas = await html2canvas(box, { scale: 2.5, backgroundColor: '#ffffff', useCORS: true });
+    box.remove();
+    const { jsPDF } = window.jspdf; const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
+    const m = 10, pw = 210 - 2 * m, ph = 297 - 2 * m, pxPerMm = canvas.width / pw, sliceH = Math.floor(ph * pxPerMm);
+    for (let y = 0, page = 0; y < canvas.height; y += sliceH, page++) {
+      const h = Math.min(sliceH, canvas.height - y), part = document.createElement('canvas');
+      part.width = canvas.width; part.height = h; part.getContext('2d').drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+      if (page) pdf.addPage();
+      pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', m, m, pw, h / pxPerMm);
+    }
+    const name = 'Befoerderungspapier_' + (head.datum || new Date().toISOString().slice(0,10)) + (head.fz ? '_' + head.fz.replace(/[^\w-]+/g, '') : '') + '.pdf';
+    const blob = pdf.output('blob'), file = new File([blob], name, { type: 'application/pdf' });
+    if (window.onPaperPrinted) onPaperPrinted();
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
+      try { await navigator.share({ files: [file], title: name }); } catch (e) { /* abgebrochen */ }
+    } else {
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+  } catch (e) { console.error(e); toast(t('pdfErr')); }
+  btn.disabled = false;
+}
+function showView(id){ document.querySelectorAll('.view').forEach(v=>v.style.display='none'); document.getElementById(id).style.display=(id==='paperView'?'flex':'block'); ['app'].forEach(x=>document.getElementById(x).style.display='none'); document.querySelector('.appbar').style.display='none'; document.querySelector('.dock').style.display='none'; const fb=document.getElementById('firmBar'); if(fb) fb.style.display='none'; window.scrollTo(0,0); if(id==='paperView') requestAnimationFrame(zoomFit); }
 function hideView(){ document.querySelectorAll('.view').forEach(v=>v.style.display='none'); document.getElementById('app').style.display=''; document.querySelector('.appbar').style.display=''; document.querySelector('.dock').style.display='';  const fb=document.getElementById('firmBar'); if(fb) fb.style.display='';}
 function doPrint(kind){ document.body.className = 'print-'+kind; if(kind==='paper' && window.onPaperPrinted) onPaperPrinted(); try{ window.print(); }catch(e){} }
 

@@ -195,6 +195,10 @@ const I18N = {
 
   // Ansichten
   paperTitle: ['Beförderungspapier', 'Document de transport', 'Documento di trasporto', 'Transport document'],
+  savePdf:    ['PDF speichern', 'Enregistrer PDF', 'Salva PDF', 'Save PDF'],
+  pdfMaking:  ['PDF wird erstellt …', 'Création du PDF …', 'Creazione PDF …', 'Creating PDF …'],
+  pdfErr:     ['PDF konnte nicht erstellt werden', 'Impossible de créer le PDF', 'Impossibile creare il PDF', 'Could not create PDF'],
+  offShort:   ['Offline', 'Hors ligne', 'Offline', 'Offline'],
   printPdf:   ['PDF / Drucken', 'PDF / Imprimer', 'PDF / Stampa', 'PDF / Print'],
   labels:     ['QR-Etiketten', 'Étiquettes QR', 'Etichette QR', 'QR labels'],
   print:      ['Drucken', 'Imprimer', 'Stampa', 'Print'],

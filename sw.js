@@ -1,8 +1,8 @@
 // Service Worker: macht die App offline-fähig.
 // Nach Änderungen die Versionsnummer erhöhen, damit die Handys die neue Version laden.
-const VERSION = 'adr-scan-v11';
+const VERSION = 'adr-scan-v12';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'cloud.js', 'config.js', 'demo.js', 'i18n.js', 'qrcode.js',
-  'html5-qrcode.min.js', 'supabase.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+  'html5-qrcode.min.js', 'supabase.js', 'html2canvas.min.js', 'jspdf.umd.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

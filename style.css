@@ -153,7 +153,7 @@ details.var summary::-webkit-details-marker{display:none}
 .view .bar h2{flex:1;margin:0;font-size:17px}
 .view .bar .btn{width:auto;margin:0;padding:12px 16px;font-size:15px;border-radius:14px}
 .sheetpaper{background:#fff;max-width:820px;margin:16px auto;padding:22px;box-shadow:0 4px 30px rgba(0,0,0,.1);overflow-x:auto}
-.paper{color:#000;font-size:12px;font-family:Arial,Helvetica,sans-serif;width:720px;transform-origin:top left}
+.paper{color:#000;font-size:12px;font-family:Arial,Helvetica,sans-serif;width:720px}
 .paper .ph{display:flex;align-items:center;gap:12px;border-bottom:3px solid #000;padding-bottom:8px;margin-bottom:10px}
 .paper .plate{width:46px;height:32px;background:#ff8a00;border:3px solid #000;border-radius:3px;flex:none}
 .paper h1{font-size:16px;margin:0;flex:1}
@@ -174,7 +174,7 @@ details.var summary::-webkit-details-marker{display:none}
 
 @media print{
   body{background:#fff}
-  .appbar,.firmbar,main,.dock,.ov,.scan,.toast,.view .bar{display:none!important}
+  .appbar,.firmbar,main,.dock,.ov,.scan,.toast,.view .bar,.zoombar{display:none!important}
   body.print-paper #paperView{display:block!important;background:#fff}
   body.print-labels #labelView{display:block!important;background:#fff}
   body.print-paper #labelView,body.print-labels #paperView{display:none!important}
@@ -238,9 +238,29 @@ details.var summary::-webkit-details-marker{display:none}
 .firmimp{display:inline-flex;align-items:center;cursor:pointer;background:var(--bg);color:var(--ink);font-weight:700;font-size:12px;padding:7px 10px;border-radius:10px}
 .mrow{flex-wrap:wrap}
 
-/* Papier auf dem Handy: ganze Seite verkleinert anzeigen, Kopfleiste kompakt */
+
+/* Keine Firmenleiste mehr; Offline-Hinweis in der Kopfzeile */
+.firmbar{display:none!important}
+.netbadge:empty{display:none}
+.netbadge{background:var(--amberbg);color:var(--amber);border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800}
+
+/* Papier-Ansicht mit Zoom */
+#paperView{background:#e9e7e2}
+#paperView.view{min-height:0;height:100vh;height:100dvh;display:none;flex-direction:column}
+.pzoom{position:relative;flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;padding:8px 8px calc(90px + var(--safeB))}
+.pstage{position:relative;margin:0 auto}
+.pstage .sheetpaper{position:absolute;left:0;top:0;width:760px;margin:0;padding:20px;transform-origin:top left;box-shadow:0 4px 24px rgba(0,0,0,.12);overflow:visible}
+.zoombar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + var(--safeB));display:flex;gap:6px;background:var(--ink);padding:6px;border-radius:99px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:5}
+.zoombar button{border:0;background:#2a2c31;color:#fff;height:44px;min-width:44px;border-radius:99px;display:grid;place-items:center;font-weight:800;font-size:14px;padding:0 12px}
+.zoombar .zval{min-width:72px}
+#pdfBtn[disabled]{opacity:.6}
 @media (max-width:760px){
-  .sheetpaper{margin:8px;padding:10px;overflow:hidden}
   .view .bar h2{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .view .bar .btn{padding:10px 12px;font-size:14px;white-space:nowrap;flex:none}
+}
+@media print{
+  #paperView.view{height:auto;display:block!important}
+  .pzoom{overflow:visible;padding:0}
+  .pstage{width:auto!important;height:auto!important}
+  .pstage .sheetpaper{position:static;transform:none!important;width:auto;padding:0;box-shadow:none}
 }
