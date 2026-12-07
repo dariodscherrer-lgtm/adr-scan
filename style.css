@@ -264,3 +264,7 @@ details.var summary::-webkit-details-marker{display:none}
   .pstage{width:auto!important;height:auto!important}
   .pstage .sheetpaper{position:static;transform:none!important;width:auto;padding:0;box-shadow:none}
 }
+
+/* Standort in der Kopfzeile */
+.locchip{display:none;margin-top:3px;border:0;background:#2a2c31;color:#e6e7ea;font:inherit;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.appbar h1.hasloc small{display:none}

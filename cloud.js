@@ -48,8 +48,9 @@ function startDemo() {
 
 function enterFirm(list) {
   MODE = 'firm'; gstore.set('mode', 'firm'); hideAuth();
+  LOCS = gstore.get('loc_' + firm().id, []);
   loadScope('f_' + firm().id, list, firm());
-  renderFirmBar();
+  applyLocToSettings(); renderFirmBar(); renderLoc();
 }
 
 async function startFirm() {
@@ -66,6 +67,7 @@ async function startFirm() {
     gstore.set('prod_' + firm().id, list);
     OFFLINE = false;
     enterFirm(list);
+    loadLocations();
     syncCodes(); flushPapers();
   } catch (e) {
     if (CTX && CTX.member) { OFFLINE = true; renderFirmBar(); }
@@ -241,7 +243,7 @@ window.onPaperPrinted = () => {
   if (MODE !== 'firm' || !sb || ARCHIVE_VIEW) return;
   const pts = r2(positions.map(calc).reduce((s, r) => s + (r.punkte || 0), 0));
   const q = store.get('pendingPapers', []);
-  q.push({ firm_id: firm().id, vehicle: head.fz || '', points: pts, data: { html: document.getElementById('paper').innerHTML, place: head.ort || '', date: head.datum || '' } });
+  q.push({ firm_id: firm().id, vehicle: head.fz || '', points: pts, data: { html: document.getElementById('paper').innerHTML, place: head.ort || '', date: head.datum || '', location: (curLoc() || {}).name || '' } });
   store.set('pendingPapers', q); flushPapers();
 };
 async function flushPapers() {
@@ -268,12 +270,14 @@ function renderAccount() {
     a.innerHTML = `<div class="acct"><div class="t"><b>${t('demoBanner')}</b></div><button onclick="closeOv('menuOv');showAuth('start')">${t('loginBtn')}</button></div>`;
   }
   let h = '';
+  if (MODE === 'firm' && LOCS.length) { const l = curLoc(); h += rowbtn("closeOv('menuOv');openLocPicker()", 'search', t('locChange'), l ? esc(l.name) : t('locNone')); }
   if (MODE === 'firm') h += rowbtn('openArchive()', 'doc', t('archive'));
   if (isAdmin()) {
     h += `<span class="lbl">${t('adminArea')}</span>` +
       rowbtn("makeInvite('worker')", 'qr', t('invWorker')) +
       rowbtn("makeInvite('admin')", 'plus', t('invAdmin')) +
       rowbtn('openMembers()', 'gear', t('membersT', { x: '…' })) +
+      rowbtn("closeOv('menuOv');openLocAdmin()", 'search', t('locsT', { x: LOCS.length })) +
       rowbtn('exportProducts()', 'print', t('exportList')) +
       `<label class="rowbtn">${ic('plus')}<span class="t">${t('importList')}<small>${t('importNote')}</small></span><input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importProducts(this)"></label>` +
       rowbtn('saveFirmAddress()', 'check', t('saveFirmAddr'));
@@ -342,7 +346,7 @@ async function openPaper(id) {
 async function openFirms() {
   try {
     const { data, error } = await sb.rpc('list_firms'); if (error) throw error;
-    info(`<h2>${t('firmsT', { x: data.length })}</h2><div class="mlist">${data.map(f => `<div class="mrow"><div class="t"><b>${esc(f.name)}</b><br><small>${t('firmStats', { m: f.members, p: f.products })}</small></div><button style="background:var(--bg);color:var(--ink)" onclick="superInvite('${f.id}')">${t('adminLink')}</button><button style="background:var(--bg);color:var(--ink)" onclick="superExport('${f.id}','${esc(f.name).replace(/'/g, '')}')">${t('exportShort')}</button><label class="firmimp">${t('importShort')}<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="superImport(this,'${f.id}','${esc(f.name).replace(/'/g, '')}')"></label><button onclick="deleteFirm('${f.id}','${esc(f.name).replace(/'/g, '')}')">${t('deleteFirm')}</button></div>`).join('')}</div>
+    info(`<h2>${t('firmsT', { x: data.length })}</h2><div class="mlist">${data.map(f => `<div class="mrow"><div class="t"><b>${esc(f.name)}</b><br><small>${t('firmStats', { m: f.members, p: f.products })}</small></div><button style="background:var(--bg);color:var(--ink)" onclick="superInvite('${f.id}')">${t('adminLink')}</button><button style="background:var(--bg);color:var(--ink)" onclick="superExport('${f.id}','${esc(f.name).replace(/'/g, '')}')">${t('exportShort')}</button><label class="firmimp">${t('importShort')}<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="superImport(this,'${f.id}','${esc(f.name).replace(/'/g, '')}')"></label><label class="firmimp">${t('locShort')} ↑<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importLocs(this,'${f.id}','${esc(f.name).replace(/'/g, '')}')"></label><button style="background:var(--bg);color:var(--ink)" onclick="superExportLocs('${f.id}','${esc(f.name).replace(/'/g, '')}')">${t('locShort')} ↓</button><button onclick="deleteFirm('${f.id}','${esc(f.name).replace(/'/g, '')}')">${t('deleteFirm')}</button></div>`).join('')}</div>
       <button class="btn pri" onclick="newFirmForm()">${t('newFirm')}</button><button class="btn ghost" onclick="closeOv('infoOv')">${t('close')}</button>`);
   } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
 }
@@ -463,6 +467,115 @@ async function superExport(fid, name) {
     const { data, error } = await sb.rpc('super_firm_products', { p_firm: fid }); if (error) throw error;
     writeProductsXlsx(data || [], 'produktliste-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.xlsx');
   } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
+}
+
+// ---------- Standorte (Werke) ----------
+let LOCS = [];
+const curLoc = () => (MODE === 'firm' && CTX && CTX.member) ? LOCS.find(l => l.id === CTX.member.location_id) || null : null;
+async function loadLocations() {
+  try {
+    const { data, error } = await sb.from('locations').select('id,name,address,pos').order('pos'); if (error) throw error;
+    LOCS = data || []; gstore.set('loc_' + firm().id, LOCS);
+  } catch (e) { /* offline: gespeicherte Liste */ }
+  applyLocToSettings(); renderLoc();
+  if (LOCS.length && !curLoc()) openLocPicker(true);
+}
+function renderLoc() {
+  const chip = document.getElementById('locChip'), title = document.getElementById('appTitle'); if (!chip) return;
+  const l = curLoc();
+  const show = MODE === 'firm' && LOCS.length;
+  chip.style.display = show ? 'block' : 'none';
+  title.classList.toggle('hasloc', !!show);
+  chip.textContent = show ? '📍 ' + (l ? l.name : t('locNone')) + ' ▾' : '';
+}
+// Absender auf dem Papier = Adresse des Standorts
+function applyLocToSettings() {
+  const l = curLoc(); if (!l) return;
+  const a = l.address || (firm().name + '\n' + l.name);
+  if (settings.abs !== a) { settings.abs = a; store.set('settings', settings); }
+}
+function openLocPicker(first) {
+  if (MODE !== 'firm' || !LOCS.length) return;
+  info(`<h2>${t('chooseLoc')}</h2><div class="lead">${t('chooseLocLead')}</div>
+    ${LOCS.length > 6 ? `<div class="search"><svg class="i"><use href="#i-search"/></svg><input id="locQ" placeholder="${t('locSearch')}" oninput="renderLocList()" autocomplete="off"></div>` : ''}
+    <div class="res" id="locList"></div>
+    ${first ? '' : `<button class="btn ghost" onclick="closeOv('infoOv')">${t('close')}</button>`}`);
+  renderLocList();
+}
+function renderLocList() {
+  const q = ((document.getElementById('locQ') || {}).value || '').toLowerCase().trim(), cur = curLoc();
+  document.getElementById('locList').innerHTML = LOCS.filter(l => !q || (l.name + ' ' + l.address).toLowerCase().includes(q)).map(l =>
+    `<button onclick="pickLoc('${l.id}')"><span class="tag ${cur && cur.id === l.id ? 'bk4' : ''}">${cur && cur.id === l.id ? '✓' : '📍'}</span><span class="t"><b>${esc(l.name)}</b><small>${esc((l.address || '').replace(/\n/g, ', '))}</small></span></button>`).join('');
+}
+async function pickLoc(id) {
+  CTX.member.location_id = id; gstore.set('ctx', CTX);
+  applyLocToSettings(); renderLoc(); closeOv('infoOv');
+  const l = curLoc(); toast(t('location') + ': ' + (l ? l.name : ''));
+  try { await sb.rpc('set_my_location', { p_loc: id }); } catch (e) { }
+}
+
+// Admin: Standorte verwalten
+async function openLocAdmin() {
+  await loadLocations();
+  info(`<h2>${t('locsT', { x: LOCS.length })}</h2>
+    <div class="mlist">${LOCS.map(l => `<div class="mrow"><div class="t"><b>${esc(l.name)}</b><br><small style="white-space:pre-line">${esc(l.address)}</small></div>
+      <button style="background:var(--bg);color:var(--ink)" onclick="editLoc('${l.id}')">✎</button><button onclick="deleteLoc('${l.id}')">${t('remove')}</button></div>`).join('')}</div>
+    <button class="btn pri" onclick="editLoc()">${t('locAdd')}</button>
+    <label class="btn ghost" style="cursor:pointer">${t('locImport')}<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importLocs(this, firm().id, firm().name)"></label>
+    <div class="note">${t('locImportNote')}</div>
+    <button class="btn ghost" onclick="exportLocs(LOCS, firm().name)">${t('locExport')}</button>
+    <button class="btn ghost" onclick="closeOv('infoOv')">${t('close')}</button>`);
+}
+function editLoc(id) {
+  const l = LOCS.find(x => x.id === id) || { name: '', address: firm().name + '\n' };
+  info(`<h2>${id ? esc(l.name) : t('locAdd')}</h2>
+    <span class="lbl">${t('locName')}</span><div class="inp sm"><input id="lName" value="${esc(l.name)}"></div>
+    <span class="lbl">${t('locAddr')}</span><div class="inp"><textarea id="lAddr" rows="4" style="flex:1;border:0;background:transparent;font:inherit;font-size:15px;padding:12px 0;resize:vertical">${esc(l.address)}</textarea></div>
+    <button class="btn pri" onclick="saveLoc(${id ? `'${id}'` : 'null'})">${t('save')}</button><button class="btn ghost" onclick="openLocAdmin()">${t('cancel')}</button>`);
+}
+async function saveLoc(id) {
+  const name = lName.value.trim(), address = lAddr.value.trim(); if (!name) { toast(t('locNeed')); return; }
+  const q = id ? sb.from('locations').update({ name, address }).eq('id', id)
+               : sb.from('locations').insert({ firm_id: firm().id, name, address, pos: LOCS.length });
+  const { error } = await q; if (error) { toast(errText(error).replace(/<[^>]+>/g, '')); return; }
+  toast(t('saved')); openLocAdmin();
+}
+function deleteLoc(id) {
+  const l = LOCS.find(x => x.id === id); if (!l) return;
+  dialog(t('locDeleteQ', { x: esc(l.name) }), t('locDeleteText'), t('remove'), async () => {
+    const { error } = await sb.from('locations').delete().eq('id', id);
+    if (error) toast(errText(error).replace(/<[^>]+>/g, '')); else openLocAdmin();
+  });
+}
+// Excel: Spalten «Standort» (oder «Name») und «Adresse». Mehrzeilige Adresse: Zeilenumbruch in der Zelle oder « | ».
+async function importLocs(inp, fid, fname) {
+  const f = inp.files[0]; inp.value = ''; if (!f) return;
+  try {
+    await loadXLSX();
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+    const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+    const rows = raw.map(r => {
+      const k = Object.keys(r), get = re => { const h = k.find(x => re.test(String(x).trim())); return h ? String(r[h]).trim() : ''; };
+      return { name: get(/^(standort|name|werk|site|sede)$/i), address: get(/^(adresse|address|absender|indirizzo)$/i).replace(/\s*\|\s*/g, '\n') };
+    }).filter(r => r.name);
+    if (!rows.length) throw new Error('0');
+    dialog(t('locImport'), `<b>${esc(fname)}</b><br>${rows.length} ${t('locShort')}`, t('replace'), async () => {
+      const { data, error } = await sb.rpc('replace_locations', { p_firm: fid, p_rows: rows });
+      if (error) { toast(errText(error).replace(/<[^>]+>/g, '')); return; }
+      toast(t('locImported', { x: data }));
+      if (MODE === 'firm' && firm() && firm().id === fid) openLocAdmin(); else openFirms();
+    });
+  } catch (e) { toast(t('importErr', { x: e.message })); }
+}
+async function exportLocs(list, name) {
+  await loadXLSX();
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(list.map(l => ({ Standort: l.name, Adresse: l.address })), { header: ['Standort', 'Adresse'] }), 'Standorte');
+  XLSX.writeFile(wb, 'standorte-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.xlsx');
+}
+async function superExportLocs(fid, name) {
+  try { const { data, error } = await sb.rpc('super_firm_locations', { p_firm: fid }); if (error) throw error; exportLocs(data || [], name); }
+  catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
 }
 
 boot();

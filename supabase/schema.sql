@@ -302,3 +302,78 @@ revoke execute on function public.super_replace_products(uuid, jsonb) from publi
 grant execute on function public.super_replace_products(uuid, jsonb) to authenticated;
 revoke execute on function public.super_firm_products(uuid) from public, anon;
 grant execute on function public.super_firm_products(uuid) to authenticated;
+-- ---------- Standorte (Werke) mit eigener Absenderadresse ----------
+create table if not exists public.locations (
+  id uuid primary key default gen_random_uuid(),
+  firm_id uuid not null references public.firms on delete cascade,
+  name text not null,
+  address text not null default '',
+  pos int not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists locations_firm_idx on public.locations(firm_id, pos);
+alter table public.locations enable row level security;
+drop policy if exists locations_read on public.locations;
+create policy locations_read on public.locations for select to authenticated using (firm_id = my_firm() or is_super());
+drop policy if exists locations_write on public.locations;
+create policy locations_write on public.locations for all to authenticated
+  using ((firm_id = my_firm() and is_firm_admin()) or is_super())
+  with check ((firm_id = my_firm() and is_firm_admin()) or is_super());
+
+alter table public.members add column if not exists location_id uuid references public.locations on delete set null;
+
+-- Eigener Standort wählen (jeder Mitarbeiter für sich)
+create or replace function public.set_my_location(p_loc uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  update members m set location_id = p_loc
+   where m.user_id = auth.uid()
+     and (p_loc is null or exists(select 1 from locations l where l.id = p_loc and l.firm_id = m.firm_id));
+  return found;
+end $$;
+
+-- Standortliste ersetzen (Excel-Import). Gleicher Name = gleicher Standort (Mitarbeiter behalten ihre Wahl).
+create or replace function public.replace_locations(p_firm uuid, p_rows jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare r record; n int := 0; names text[];
+begin
+  if not (is_super() or (p_firm = my_firm() and is_firm_admin())) then raise exception 'not_admin'; end if;
+  if jsonb_typeof(p_rows) <> 'array' then raise exception 'bad_rows'; end if;
+  select coalesce(array_agg(trim(x->>'name')), '{}') into names from jsonb_array_elements(p_rows) x;
+  delete from locations where firm_id = p_firm and not (name = any(names));
+  for r in select trim(x->>'name') as name, coalesce(x->>'address','') as address, (ord - 1)::int as pos
+           from jsonb_array_elements(p_rows) with ordinality as t(x, ord) loop
+    if r.name is null or r.name = '' then continue; end if;
+    update locations set address = r.address, pos = r.pos where firm_id = p_firm and name = r.name;
+    if not found then insert into locations (firm_id, name, address, pos) values (p_firm, r.name, r.address, r.pos); end if;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+-- Super-Admin: Standorte einer Firma lesen
+create or replace function public.super_firm_locations(p_firm uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_super() then raise exception 'not_super'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('name', name, 'address', address) order by pos) from locations where firm_id = p_firm), '[]'::jsonb);
+end $$;
+
+-- Kontext jetzt mit gewähltem Standort
+create or replace function public.my_context() returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'is_super', is_super(),
+    'member', (select json_build_object('role', m.role, 'display_name', m.display_name, 'location_id', m.location_id,
+                 'firm', json_build_object('id', f.id, 'name', f.name, 'address', f.address, 'paper_lang', f.paper_lang))
+               from members m join firms f on f.id = m.firm_id where m.user_id = auth.uid())
+  )
+$$;
+
+revoke execute on function public.set_my_location(uuid) from public, anon;
+grant execute on function public.set_my_location(uuid) to authenticated;
+revoke execute on function public.replace_locations(uuid, jsonb) from public, anon;
+grant execute on function public.replace_locations(uuid, jsonb) to authenticated;
+revoke execute on function public.super_firm_locations(uuid) from public, anon;
+grant execute on function public.super_firm_locations(uuid) to authenticated;
+notify pgrst, 'reload schema';
