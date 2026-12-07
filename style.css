@@ -153,7 +153,7 @@ details.var summary::-webkit-details-marker{display:none}
 .view .bar h2{flex:1;margin:0;font-size:17px}
 .view .bar .btn{width:auto;margin:0;padding:12px 16px;font-size:15px;border-radius:14px}
 .sheetpaper{background:#fff;max-width:820px;margin:16px auto;padding:22px;box-shadow:0 4px 30px rgba(0,0,0,.1);overflow-x:auto}
-.paper{color:#000;font-size:12px;font-family:Arial,Helvetica,sans-serif;min-width:600px}
+.paper{color:#000;font-size:12px;font-family:Arial,Helvetica,sans-serif;width:720px;transform-origin:top left}
 .paper .ph{display:flex;align-items:center;gap:12px;border-bottom:3px solid #000;padding-bottom:8px;margin-bottom:10px}
 .paper .plate{width:46px;height:32px;background:#ff8a00;border:3px solid #000;border-radius:3px;flex:none}
 .paper h1{font-size:16px;margin:0;flex:1}
@@ -174,12 +174,12 @@ details.var summary::-webkit-details-marker{display:none}
 
 @media print{
   body{background:#fff}
-  .appbar,main,.dock,.ov,.scan,.toast,.view .bar{display:none!important}
+  .appbar,.firmbar,main,.dock,.ov,.scan,.toast,.view .bar{display:none!important}
   body.print-paper #paperView{display:block!important;background:#fff}
   body.print-labels #labelView{display:block!important;background:#fff}
   body.print-paper #labelView,body.print-labels #paperView{display:none!important}
   .sheetpaper{box-shadow:none;margin:0;padding:0}
-  .paper{min-width:0}
+  .paper{width:auto!important;zoom:1!important}
   .labels .grid{margin:0;padding:0;gap:6px}
   @page{size:A4;margin:12mm}
 }
@@ -237,3 +237,10 @@ details.var summary::-webkit-details-marker{display:none}
 /* Super-Admin: Import-Knopf in der Firmenliste */
 .firmimp{display:inline-flex;align-items:center;cursor:pointer;background:var(--bg);color:var(--ink);font-weight:700;font-size:12px;padding:7px 10px;border-radius:10px}
 .mrow{flex-wrap:wrap}
+
+/* Papier auf dem Handy: ganze Seite verkleinert anzeigen, Kopfleiste kompakt */
+@media (max-width:760px){
+  .sheetpaper{margin:8px;padding:10px;overflow:hidden}
+  .view .bar h2{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .view .bar .btn{padding:10px 12px;font-size:14px;white-space:nowrap;flex:none}
+}

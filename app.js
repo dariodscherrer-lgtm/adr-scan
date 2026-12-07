@@ -293,8 +293,16 @@ function showPaper(){
   </div>`;
   showView('paperView');
 }
-function showView(id){ document.querySelectorAll('.view').forEach(v=>v.style.display='none'); document.getElementById(id).style.display='block'; ['app'].forEach(x=>document.getElementById(x).style.display='none'); document.querySelector('.appbar').style.display='none'; document.querySelector('.dock').style.display='none'; window.scrollTo(0,0); }
-function hideView(){ document.querySelectorAll('.view').forEach(v=>v.style.display='none'); document.getElementById('app').style.display=''; document.querySelector('.appbar').style.display=''; document.querySelector('.dock').style.display=''; }
+// Papier auf schmalen Bildschirmen auf Bildschirmbreite verkleinern (Druck bleibt A4)
+function fitPaper(){
+  const box = document.querySelector('#paperView .sheetpaper'), p = box && box.querySelector('.paper');
+  if(!p || box.offsetParent===null) return;
+  const cs = getComputedStyle(box), avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  p.style.zoom = Math.min(1, avail / 720);
+}
+window.addEventListener('resize', fitPaper);
+function showView(id){ document.querySelectorAll('.view').forEach(v=>v.style.display='none'); document.getElementById(id).style.display='block'; ['app'].forEach(x=>document.getElementById(x).style.display='none'); document.querySelector('.appbar').style.display='none'; document.querySelector('.dock').style.display='none'; const fb=document.getElementById('firmBar'); if(fb) fb.style.display='none'; window.scrollTo(0,0); if(id==='paperView') fitPaper(); }
+function hideView(){ document.querySelectorAll('.view').forEach(v=>v.style.display='none'); document.getElementById('app').style.display=''; document.querySelector('.appbar').style.display=''; document.querySelector('.dock').style.display='';  const fb=document.getElementById('firmBar'); if(fb) fb.style.display='';}
 function doPrint(kind){ document.body.className = 'print-'+kind; if(kind==='paper' && window.onPaperPrinted) onPaperPrinted(); try{ window.print(); }catch(e){} }
 
 // ---------- Etiketten ----------
