@@ -137,7 +137,15 @@ function loadHead(){
   fillSelect(document.getElementById('plang'), PAPER_LANG_OPTIONS, head.plang || settings.plang);
 }
 function saveHead(){ ['fz','ort','datum','plang'].forEach(k=>head[k]=document.getElementById(k).value); store.set('head', head); }
-function openOv(id){ document.getElementById(id).classList.add('open'); }
+function openOv(id){
+  const o = document.getElementById(id); o.classList.add('open');
+  const s = o.querySelector('.sheet');
+  if (s && !s.querySelector(':scope > .xclose')) {          // ✕ oben rechts in jedem Fenster
+    const b = document.createElement('button'); b.className = 'xclose'; b.setAttribute('aria-label', 'Schliessen');
+    b.innerHTML = '<svg class="i"><use href="#i-x"/></svg>'; b.onclick = () => closeOv(id); s.prepend(b);
+  }
+  if (s) { s.style.transform = ''; s.scrollTop = 0; }
+}
 function closeOv(id){ document.getElementById(id).classList.remove('open'); }
 
 // ---------- Scanner ----------
@@ -392,6 +400,27 @@ function saveSettings(){
 }
 function importLearned(){ try{ Object.assign(learned, JSON.parse(learnTxt.value)); store.set('learned', learned); refreshMenuTexts(); toast(t('codesImported')); }catch(e){ toast(t('textInvalid')); } }
 document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click', e=>{ if(e.target===o) closeOv(o.id); }));
+// Fenster nach unten wegziehen zum Schliessen (Handy)
+(function swipeClose(){
+  let s = null, y0 = 0, dy = 0, drag = false;
+  document.addEventListener('touchstart', e => {
+    const sh = e.target.closest('.ov.open .sheet'); if (!sh || e.touches.length !== 1) { s = null; return; }
+    s = sh; y0 = e.touches[0].clientY; dy = 0; drag = false;
+  }, {passive:true});
+  document.addEventListener('touchmove', e => {
+    if (!s) return;
+    dy = e.touches[0].clientY - y0;
+    const fromTop = s.scrollTop <= 0, onGrab = e.target.closest('.grab');
+    if (!drag && dy > 8 && (fromTop || onGrab) && !e.target.closest('input,textarea,select')) drag = true;
+    if (drag) { e.preventDefault(); s.style.transition = 'none'; s.style.transform = 'translateY(' + Math.max(0, dy) + 'px)'; }
+  }, {passive:false});
+  document.addEventListener('touchend', () => {
+    if (!s) return;
+    const ov = s.closest('.ov'); s.style.transition = '';
+    if (drag && dy > 90) { s.style.transform = ''; closeOv(ov.id); } else s.style.transform = '';
+    s = null; drag = false;
+  });
+})();
 
 applyI18n(); setMsg(t('scanHint'));
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }

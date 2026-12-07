@@ -268,3 +268,8 @@ details.var summary::-webkit-details-marker{display:none}
 /* Standort in der Kopfzeile */
 .locchip{display:none;margin-top:3px;border:0;background:#2a2c31;color:#e6e7ea;font:inherit;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .appbar h1.hasloc small{display:none}
+
+/* ✕ in jedem Fenster */
+.sheet{position:relative}
+.xclose{position:sticky;top:0;float:right;margin:-2px -6px 0 0;z-index:3;width:40px;height:40px;border-radius:99px;border:0;background:var(--bg);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.xclose svg.i{width:20px;height:20px}
