@@ -195,6 +195,7 @@ const I18N = {
 
   // Ansichten
   paperTitle: ['Beförderungspapier', 'Document de transport', 'Documento di trasporto', 'Transport document'],
+  openMode:     ['Ohne Login', 'Sans connexion', 'Senza login', 'No login'],
   viewOnly:     ['Ansicht', 'Aperçu', 'Anteprima', 'Preview'],
   viewBtn:      ['Ansehen', 'Voir', 'Vedi', 'View'],
   firmSwitch:   ['Firma wechseln', 'Changer d’entreprise', 'Cambia azienda', 'Switch company'],

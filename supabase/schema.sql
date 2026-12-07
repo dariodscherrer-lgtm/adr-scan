@@ -377,3 +377,20 @@ grant execute on function public.replace_locations(uuid, jsonb) to authenticated
 revoke execute on function public.super_firm_locations(uuid) from public, anon;
 grant execute on function public.super_firm_locations(uuid) to authenticated;
 notify pgrst, 'reload schema';
+
+-- ---------- Offener Modus (Login aus) ----------
+-- Einschalten:  insert into app_settings(key,value) select 'open_firm', jsonb_build_object('firm_id', id) from firms where name='KIBAG Bauleistungen AG'
+--               on conflict (key) do update set value = excluded.value;
+-- Ausschalten:  delete from app_settings where key = 'open_firm';
+create table if not exists public.app_settings (key text primary key, value jsonb, updated_at timestamptz not null default now());
+alter table public.app_settings enable row level security;
+create or replace function public.open_mode() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when s.value is null then null else jsonb_build_object(
+    'firm', (select jsonb_build_object('id', f.id, 'name', f.name, 'address', f.address, 'paper_lang', f.paper_lang) from firms f where f.id = (s.value->>'firm_id')::uuid),
+    'products', coalesce((select jsonb_agg(p.data order by p.pos) from products p where p.firm_id = (s.value->>'firm_id')::uuid), '[]'::jsonb),
+    'locations', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'name', l.name, 'address', l.address, 'pos', l.pos) order by l.pos) from locations l where l.firm_id = (s.value->>'firm_id')::uuid), '[]'::jsonb)
+  ) end
+  from (select (select value from app_settings where key = 'open_firm') as value) s
+$$;
+grant execute on function public.open_mode() to anon, authenticated;

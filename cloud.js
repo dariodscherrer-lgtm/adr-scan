@@ -36,7 +36,8 @@ async function boot() {
   try { session = (await sb.auth.getSession()).data.session; } catch (e) {}
   const pending = gstore.get('pendingInvite', null);
   if (pending) { await handleInvite(pending, session); return; }
-  if (session || (CTX && CTX.member)) { await startFirm(); return; }
+  if (session || (CTX && CTX.member && !CTX.member._view)) { await startFirm(); return; }
+  if (await startOpenMode()) return;                 // Login ausgeschaltet → direkt die freigegebene Firma
   if (gstore.get('mode', null) === 'demo') startDemo(); else showAuth('start');
 }
 
@@ -261,7 +262,9 @@ const rowbtn = (fn, icon, title, sub) => `<button class="rowbtn" onclick="${fn}"
 function renderAccount() {
   const a = document.getElementById('acctBox'), ad = document.getElementById('adminBox');
   if (!sb) { a.innerHTML = ''; ad.innerHTML = ''; return; }
-  if (MODE === 'firm' && isView()) {
+  if (MODE === 'firm' && isOpen()) {
+    a.innerHTML = `<div class="acct"><div class="t"><b>${esc(firm().name)}</b>${t('openMode')}</div><button onclick="closeOv('menuOv');showAuth('start')">${t('loginBtn')}</button></div>`;
+  } else if (MODE === 'firm' && isView()) {
     a.innerHTML = `<div class="acct"><div class="t"><b>${esc(firm().name)}</b>${t('superAdmin')} · ${t('viewOnly')}</div><button onclick="doLogout()">${t('logout')}</button></div>`;
   } else if (MODE === 'firm') {
     const m = CTX.member;
@@ -471,6 +474,20 @@ async function superExport(fid, name) {
   } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
 }
 
+// ---------- Offener Modus (Login ausgeschaltet, Schalter in der Datenbank: app_settings 'open_firm') ----------
+const isOpen = () => !!(CTX && CTX.member && CTX.member._open);
+async function startOpenMode() {
+  let d = null;
+  try { const r = await sb.rpc('open_mode'); if (r.error) throw r.error; d = r.data; gstore.set('openData', d); }
+  catch (e) { d = gstore.get('openData', null); }          // offline: letzter Stand
+  if (!d || !d.firm) return false;
+  CTX = { is_super: false, member: { role: 'open', display_name: '', location_id: gstore.get('vloc_' + d.firm.id, null), _view: true, _open: true, firm: d.firm } };
+  gstore.set('loc_' + d.firm.id, d.locations || []);
+  enterFirm(d.products || []);
+  if (LOCS.length && !curLoc()) openLocPicker(true);
+  return true;
+}
+
 // ---------- Super-Admin: hochgeladene Produkte einer Firma ansehen (nur lesen, nichts wird gespeichert) ----------
 const isView = () => !!(CTX && CTX.member && CTX.member._view);
 async function startSuperView(fid) {
@@ -500,6 +517,7 @@ async function pickViewFirm() {
 let LOCS = [];
 const curLoc = () => (MODE === 'firm' && CTX && CTX.member) ? LOCS.find(l => l.id === CTX.member.location_id) || null : null;
 async function loadLocations() {
+  if (isOpen()) { renderLoc(); return; }
   try {
     const { data, error } = await sb.from('locations').select('id,name,address,pos').eq('firm_id', firm().id).order('pos'); if (error) throw error;
     LOCS = data || []; gstore.set('loc_' + firm().id, LOCS);
