@@ -65,7 +65,7 @@ async function startFirm() {
     const { data, error } = await sb.rpc('my_context'); if (error) throw error;
     CTX = data; gstore.set('ctx', CTX);
     if (!CTX.member) {
-      if (CTX.is_super) { await startSuperView(gstore.get('superFirm', null)); return; }   // Super-Admin: hochgeladene Produkte einer Firma ansehen
+      if (CTX.is_super) { await startSuperView(gstore.get('superFirm', null)); openDash(); return; }   // Super-Admin: hochgeladene Produkte einer Firma ansehen
       showAuth('nofirm'); return;
     }
     const { data: rows, error: e2 } = await sb.from('products').select('data,pos').order('pos'); if (e2) throw e2;
@@ -296,7 +296,7 @@ function renderAccount() {
       `<label class="rowbtn">${ic('plus')}<span class="t">${t('importList')}<small>${t('importNote')}</small></span><input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importProducts(this)"></label>` +
       rowbtn('saveFirmAddress()', 'check', t('saveFirmAddr'));
   }
-  if (isSuper()) h += `<span class="lbl">${t('superAdmin')}</span>` + (isView() ? rowbtn('pickViewFirm()', 'search', t('firmSwitch'), esc(firm().name)) : '') + rowbtn('openStats()', 'search', t('statsT')) + rowbtn('openFirms()', 'gear', t('firmsT', { x: '…' })) + rowbtn('newFirmForm()', 'plus', t('newFirm'));
+  if (isSuper()) h += `<span class="lbl">${t('superAdmin')}</span>` + (isView() ? rowbtn('pickViewFirm()', 'search', t('firmSwitch'), esc(firm().name)) : '') + rowbtn('openDash()', 'gear', 'Übersicht (Super-Admin)') + rowbtn('openStats()', 'search', t('statsT')) + rowbtn('openFirms()', 'gear', t('firmsT', { x: '…' })) + rowbtn('newFirmForm()', 'plus', t('newFirm'));
   ad.innerHTML = h + ownRows();
 }
 
@@ -718,6 +718,106 @@ async function openStats() {
   await draw();
   clearInterval(_statsTimer);
   _statsTimer = setInterval(() => { if (document.getElementById('infoOv').classList.contains('open') && document.querySelector('#infoSheet .stiles')) draw(); else clearInterval(_statsTimer); }, 15000);
+}
+
+
+// ---------- Super-Admin-Übersicht (nur für Dario) ----------
+let _dashTimer = null, _dashVer = '';
+fetch('sw.js').then(r => r.text()).then(x => { const m = x.match(/adr-scan-v\d+/); if (m) _dashVer = m[0]; }).catch(() => {});
+function openDash() {
+  closeOv('menuOv'); closeOv('infoOv');
+  showView('dashView');
+  document.getElementById('dashBody').innerHTML = '<div class="dload">Lade Übersicht …</div>';
+  drawDash();
+  clearInterval(_dashTimer);
+  _dashTimer = setInterval(() => {
+    if (document.getElementById('dashView').style.display === 'none') { clearInterval(_dashTimer); return; }
+    if (document.visibilityState === 'visible') drawDash();
+  }, 30000);
+}
+function closeDash() { clearInterval(_dashTimer); hideView(); }
+const fmtAgo = iso => {
+  if (!iso) return 'nie';
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 2) return 'gerade eben'; if (m < 60) return `vor ${m} Min.`;
+  const h = Math.round(m / 60); if (h < 24) return `vor ${h} Std.`;
+  return `vor ${Math.round(h / 24)} Tagen`;
+};
+const fmtDT = iso => new Date(iso).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+function firmLink(name) { return location.origin + location.pathname + '?zugang=' + (String(name).split(/\s+/)[0] || 'firma').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+async function drawDash() {
+  try {
+    const [a, b] = await Promise.all([sb.rpc('super_overview'), sb.rpc('super_stats')]);
+    if (a.error) throw a.error; if (b.error) throw b.error;
+    const o = a.data, s = b.data;
+    const tile = (v, l, hi) => `<div class="stile${hi ? ' hi' : ''}"><b>${v}</b><span>${l}</span></div>`;
+    const maxD = Math.max(1, ...s.days.map(d => d.devices)), maxP = Math.max(1, ...s.days.map(d => d.papers));
+    const bars = (key, max, cls) => `<div class="sbars ${cls}">${s.days.map(d => `<i title="${d.day}: ${d[key]}" style="height:${Math.round(d[key] / max * 100)}%"></i>`).join('')}</div>`;
+    const openF = o.open_firm;
+    const loginCard = `<div class="dcard">
+      <div class="dtitle">Zugang</div>
+      <div class="dstate ${openF ? 'warn' : 'ok'}">${openF ? `🔓 Login ist <b>aus</b> – offen für <b>${esc(openF)}</b> (nur mit Firmen-Link)` : '🔒 Login ist <b>an</b> – Firmen nur mit Anmeldung'}</div>
+      ${openF ? `<div class="dsub">Firmen-Link für Arbeiter:</div><code class="dcode">${esc(firmLink(openF))}</code>
+        <div class="btn2"><button class="btn ghost" onclick="copyLink('${firmLink(openF)}')">Link kopieren</button><button class="btn ghost" onclick="dashQr('${firmLink(openF)}')">QR-Code</button></div>` : ''}
+      <button class="btn ${openF ? 'pri' : 'ghost'}" onclick="dashToggleLogin(${openF ? 'null' : `'${firm() ? firm().id : ''}'`}, '${esc(openF || (firm() ? firm().name : '')).replace(/'/g, '')}')">${openF ? 'Login wieder einschalten' : `Ohne Login freigeben: ${esc(firm() ? firm().name : '')}`}</button>
+      <div class="dsub">Normale Besucher (ohne Link) sehen die allgemeine Seite · ${o.public_devices30} Geräte in 30 Tagen</div>
+    </div>`;
+    const firmCards = o.firms.map(f => `<div class="dcard">
+      <div class="dfirm"><div><b>${esc(f.name)}</b><small>zuletzt aktiv: ${fmtAgo(f.last_seen)}</small></div>
+        <button class="btn pri sm" onclick="dashView('${f.id}')">Ansehen</button></div>
+      <div class="dgrid">
+        <div><b>${f.products}</b><span>Produkte</span></div><div><b>${f.locations}</b><span>Standorte</span></div>
+        <div><b>${f.admins}</b><span>Admins</span></div><div><b>${f.workers}</b><span>Arbeiter</span></div>
+        <div><b>${f.devices30}</b><span>Geräte 30 T.</span></div><div><b>${f.papers30}</b><span>Papiere 30 T.</span></div>
+        <div><b>${f.papers_db}</b><span>im Archiv</span></div><div><b>${f.invites}</b><span>Einladungen</span></div>
+      </div></div>`).join('');
+    const locs = s.locs.length ? s.locs.slice(0, 10).map(l => `<div class="drow"><span><b>${esc(l.name)}</b><small>${esc(l.firm || 'allgemeine Seite')}</small></span><span>${l.devices} Geräte · ${l.papers} Papiere</span></div>`).join('') : '<div class="dsub">Noch keine Daten.</div>';
+    const recent = o.recent.length ? o.recent.map(r => `<div class="drow"><span><b>${esc(r.firm)}</b><small>${esc(r.location || '')} ${r.vehicle ? '· ' + esc(r.vehicle) : ''}</small></span><span>${fmtDT(r.created_at)} · ${Math.round(r.points)} Pkt.</span></div>`).join('') : '<div class="dsub">Noch keine Papiere im Archiv (bei Login aus werden keine Papiere gespeichert, nur gezählt).</div>';
+    document.getElementById('dashBody').innerHTML = `
+      <div class="dhead"><div><h1>ADR Scan</h1><small>Super-Admin · Übersicht · ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}</small></div>
+        <button class="iconbtn" onclick="drawDash()" aria-label="Aktualisieren">↻</button></div>
+      <div class="dtitle">Jetzt</div>
+      <div class="stiles">${tile(s.online, 'jetzt online', true)}${tile(s.today, 'Geräte heute')}${tile(s.week, 'Geräte 7 T.')}${tile(s.month, 'Geräte 30 T.')}</div>
+      <div class="stiles">${tile(s.p_today, 'Papiere heute')}${tile(s.p_week, 'Papiere 7 T.')}${tile(s.p_month, 'Papiere 30 T.')}${tile(s.total, 'Geräte total')}</div>
+      <div class="dcard"><div class="dtitle">Geräte pro Tag (30 Tage)</div>${bars('devices', maxD, '')}
+        <div class="dtitle">Papiere pro Tag (30 Tage)</div>${bars('papers', maxP, 'p')}</div>
+      ${loginCard}
+      <div class="dtitle">Firmen (${o.firms.length})</div>${firmCards}
+      <button class="btn ghost" onclick="openFirms()">Firmen verwalten (Links, Import/Export, neue Firma)</button>
+      <div class="dcard"><div class="dtitle">Aktivste Standorte (30 Tage)</div>${locs}</div>
+      <div class="dcard"><div class="dtitle">Neueste Papiere</div>${recent}</div>
+      <div class="dcard"><div class="dtitle">Konten & System</div>
+        <div class="drow"><span>Registrierte Konten</span><b>${o.accounts}</b></div>
+        <div class="drow"><span>Mitglieder in Firmen</span><b>${o.members}</b></div>
+        <div class="drow"><span>Anonyme Arbeiter-Konten</span><b>${o.anon}</b></div>
+        <div class="drow"><span>App-Version</span><b>${esc(_dashVer || '–')}</b></div>
+        <div class="drow"><span>Datenbank</span><b style="color:var(--green)">verbunden</b></div>
+      </div>
+      <div class="dsub" style="text-align:center">Aktualisiert sich alle 30 Sekunden.</div>
+      <button class="btn pri" onclick="closeDash()">Zur App</button>
+      <button class="btn ghost" onclick="closeDash();doLogout()">Abmelden</button>`;
+  } catch (e) {
+    document.getElementById('dashBody').innerHTML = `<div class="dload">Übersicht konnte nicht geladen werden.<br><small>${esc(errText(e).replace(/<[^>]+>/g, ''))}</small></div>
+      <button class="btn pri" onclick="drawDash()">Nochmals versuchen</button><button class="btn ghost" onclick="closeDash()">Zur App</button>`;
+  }
+}
+async function dashView(fid) { await startSuperView(fid); closeDash(); }
+function dashQr(link) {
+  info(`<h2>Firmen-Link</h2><div class="lead">Arbeiter scannen diesen QR-Code einmal, dann bleibt ihr Handy bei dieser Firma.</div>
+    <div class="qrbox">${qrSvg(link)}<code>${esc(link)}</code></div>
+    <div class="btn2"><button class="btn pri" onclick="shareLink('${link}')">${t('share')}</button><button class="btn ghost" onclick="copyLink('${link}')">${t('copy')}</button></div>
+    <button class="btn ghost" onclick="closeOv('infoOv')">${t('close')}</button>`);
+}
+function dashToggleLogin(fid, name) {
+  const on = fid === null;
+  dialog(on ? 'Login wieder einschalten?' : 'Login ausschalten?',
+    on ? `Arbeiter von ${name} brauchen dann wieder eine Anmeldung bzw. einen Einladungslink. Daten und Konten bleiben unverändert.`
+       : `Wer den Firmen-Link von ${name} öffnet, sieht die Produkte und Standorte ohne Anmeldung. Daten und Konten bleiben unverändert.`,
+    on ? 'Einschalten' : 'Ausschalten', async () => {
+      const { error } = await sb.rpc('super_set_open', { p_firm: fid || null });
+      if (error) { toast(errText(error).replace(/<[^>]+>/g, '')); return; }
+      toast(on ? 'Login ist an' : 'Login ist aus'); drawDash();
+    });
 }
 
 boot();

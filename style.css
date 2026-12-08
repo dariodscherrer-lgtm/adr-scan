@@ -282,3 +282,32 @@ details.var summary::-webkit-details-marker{display:none}
 .stile.hi{background:var(--orange);color:var(--ink)}
 .sbars{display:flex;align-items:flex-end;gap:2px;height:80px;background:var(--bg);border-radius:12px;padding:8px;margin:6px 0 12px}
 .sbars i{flex:1;background:var(--orange);border-radius:2px 2px 0 0;min-height:2px}
+
+/* Super-Admin-Übersicht */
+.dash{padding:calc(var(--safeT) + 16px) 16px calc(var(--safeB) + 24px);max-width:720px;margin:0 auto}
+.dash .btn{width:100%;margin-top:8px}
+.dhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.dhead h1{margin:0;font-size:26px}
+.dhead small{opacity:.6;font-size:12px}
+.dhead .iconbtn{font-size:20px}
+.dtitle{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.dcard{background:var(--card);border-radius:var(--r);padding:14px;margin:12px 0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.dcard .dtitle:first-child{margin-top:0}
+.dstate{padding:10px 12px;border-radius:12px;font-size:14px}
+.dstate.ok{background:var(--greenbg)}
+.dstate.warn{background:var(--amberbg)}
+.dsub{font-size:12px;color:var(--muted);margin:8px 0 4px}
+.dcode{display:block;font-size:12px;background:var(--bg);padding:8px 10px;border-radius:10px;word-break:break-all}
+.dfirm{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dfirm small{display:block;color:var(--muted);font-size:12px}
+.dash .dfirm .btn{width:auto;margin:0;padding:8px 14px;font-size:14px}
+.dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.dgrid div{background:var(--bg);border-radius:10px;padding:8px 4px;text-align:center}
+.dgrid b{display:block;font-size:18px}
+.dgrid span{font-size:10px;color:var(--muted)}
+.drow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.drow:first-of-type{border-top:0}
+.drow small{display:block;color:var(--muted);font-size:12px}
+.drow>span:last-child{text-align:right;font-size:13px;color:var(--muted)}
+.sbars.p i{background:var(--green)}
+.dload{text-align:center;padding:60px 0;color:var(--muted)}

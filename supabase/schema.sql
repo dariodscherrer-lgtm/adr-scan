@@ -399,3 +399,7 @@ grant execute on function public.open_mode() to anon, authenticated;
 -- Tabellen usage_devices / usage_daily, Funktionen track(device, firm, loc, kind) für anon+authenticated
 -- und super_stats() nur für den Super-Admin. Keine persönlichen Daten, nur zufällige Geräte-IDs.
 -- Vollständiger SQL-Text: siehe Supabase → Database → Migrations → usage_stats_no_cookies
+
+-- ---------- Super-Admin-Übersicht (Migration super_dashboard) ----------
+-- super_overview(): Firmen mit Zahlen, Konten, Login-Status, neueste Papiere (nur Super-Admin)
+-- super_set_open(p_firm): Login aus (offen für Firma) bzw. p_firm = null → Login wieder an
