@@ -264,7 +264,8 @@ function saveDraft(){
 }
 
 // ---------- Beförderungspapier ----------
-function showPaper(){
+function showPaper(){ buildPaper(); showView('paperView'); }
+function buildPaper(){
   saveHead();
   const L = (head.plang || settings.plang || 'de').split('+');           // z.B. ['de'] oder ['de','fr']
   const P = (k, v) => L.map((l,i)=> i ? `<span class="tr2">${t(k,v,l)}</span>` : t(k,v,l)).join('');   // Beschriftung, 2. Sprache darunter
@@ -299,7 +300,6 @@ function showPaper(){
     ${L.map(l=>`<p style="font-size:9.5px;line-height:1.35">${t('pControl',null,l)}</p>`).join('')}
     <table class="sign"><tr><th style="width:20%">${P('pChecked')}</th><td></td><th style="width:20%">${P('pSign')}</th><td></td></tr></table>
   </div>`;
-  showView('paperView');
 }
 // ---------- Papier-Ansicht: ganze Seite, zoomen (Knöpfe + zwei Finger), PDF speichern ----------
 const PAPER_W = 760;                // Breite der Seite (inkl. Rand) in Pixeln

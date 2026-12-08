@@ -283,6 +283,12 @@ const I18N = {
   statsByLoc:   ['Nach Standort (30 Tage)', 'Par site (30 jours)', 'Per sede (30 giorni)', 'By location (30 days)'],
   statsEmpty:   ['Noch keine Daten.', 'Pas encore de données.', 'Ancora nessun dato.', 'No data yet.'],
   statsNote:    ['Ohne Cookies und ohne persönliche Daten: gezählt werden nur zufällige Geräte-IDs. Aktualisiert sich alle 15 Sekunden.', 'Sans cookies ni données personnelles : seuls des identifiants d’appareil aléatoires sont comptés. Mise à jour toutes les 15 secondes.', 'Senza cookie né dati personali: vengono contati solo ID casuali dei dispositivi. Aggiornamento ogni 15 secondi.', 'No cookies, no personal data: only random device IDs are counted. Refreshes every 15 seconds.'],
+  // Laptop-Ansicht
+  deskProducts: ['Produkte', 'Produits', 'Prodotti', 'Products'],
+  deskSearchPh: ['Name oder UN-Nummer … ( / )', 'Nom ou numéro ONU … ( / )', 'Nome o numero ONU … ( / )', 'Name or UN number … ( / )'],
+  deskAll:      ['Alle', 'Tous', 'Tutti', 'All'],
+  deskInLoad:   ['In Ladung', 'Dans le chargement', 'Nel carico', 'In load'],
+  deskBig:      ['Gross ansehen', 'Agrandir', 'Ingrandisci', 'Full view'],
 };
 
 // Sprache der App: gespeicherte Wahl, sonst Handysprache, sonst Deutsch

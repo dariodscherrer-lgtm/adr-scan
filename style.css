@@ -311,3 +311,41 @@ details.var summary::-webkit-details-marker{display:none}
 .drow>span:last-child{text-align:right;font-size:13px;color:var(--muted)}
 .sbars.p i{background:var(--green)}
 .dload{text-align:center;padding:60px 0;color:var(--muted)}
+
+/* ---------- Laptop / PC (body.desk): drei Spalten, kein Scannen ---------- */
+body.desk .dock{display:none!important}
+body.desk .appbar{padding:12px 24px}
+body.desk main#app{max-width:1600px;display:grid;grid-template-columns:minmax(300px,360px) minmax(420px,1fr) minmax(380px,520px);gap:20px;padding:20px 24px 40px;align-items:start}
+body.desk .dmid{min-width:0}
+body.desk .dleft,body.desk .dright{position:sticky;top:84px;max-height:calc(100vh - 104px);display:flex;flex-direction:column;background:var(--card);border-radius:var(--r);padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+body.desk .dright{overflow:auto}
+.dhd{display:flex;align-items:baseline;justify-content:space-between;margin:2px 2px 10px}
+.dhd h3{margin:0;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.dhd span{font-size:12px;color:var(--muted)}
+.dleft .search{margin:0 0 10px}
+.dfilt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.dfilt button{border:0;background:var(--bg);color:var(--ink);font:inherit;font-size:12px;font-weight:700;padding:6px 10px;border-radius:99px;cursor:pointer}
+.dfilt button span{opacity:.55;font-weight:600}
+.dfilt button.on{background:var(--ink);color:#fff}
+.dcat{overflow:auto;flex:1;margin:0 -6px;padding:0 6px}
+.dcat button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;text-align:left;padding:9px 8px;border-radius:12px;cursor:pointer;font:inherit;color:inherit}
+.dcat button:hover{background:var(--bg)}
+.dcat button .t{flex:1;min-width:0}
+.dcat button .t b{display:block;font-size:14px}
+.dcat button .t small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcat button .add{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--bg)}
+.dcat button .add .i{width:16px;height:16px}
+.dcat button.inl .add{background:var(--greenbg);color:var(--green)}
+.dcat button:hover .add{background:var(--orange);color:var(--ink)}
+.dbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.dbtns .btn{margin:0;padding:10px 8px;font-size:13px;white-space:nowrap}
+.dbtns .btn .i{width:16px;height:16px}
+.dprev{position:relative;overflow:hidden;border-radius:10px;background:#e9e7e2}
+.dprevin{width:760px;transform-origin:top left;position:absolute;left:0;top:0}
+.dprevin .sheetpaper{margin:0;max-width:none;width:760px;padding:20px;box-sizing:border-box}
+/* Fenster in der Mitte statt von unten */
+body.desk .ov{align-items:center}
+body.desk .sheet{border-radius:22px;max-width:560px;max-height:86vh}
+body.desk .sheet .grab{display:none}
+body.desk .linkbtn{margin-top:8px}
+@media print{ body .dleft,body .dright{display:none!important} }
