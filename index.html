@@ -11,10 +11,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<title>ADR Scan</title>
+<title>ADR Scan – Beförderungspapier &amp; 1000-Punkte-Rechner für Gefahrgut (ADR/SDR)</title>
+<meta name="description" content="Gefahrgut scannen, 1000-Punkte-Regel (ADR 1.1.3.6) automatisch berechnen und das Beförderungspapier als PDF erstellen – gratis im Browser, für Bau, Handwerk und Werkhof.">
+<link rel="canonical" href="https://adr-scan.ch/">
+<meta property="og:type" content="website"><meta property="og:title" content="ADR Scan – Beförderungspapier für Gefahrgut in 30 Sekunden">
+<meta property="og:description" content="Scannen, Menge eingeben, PDF fertig. Die 1000-Punkte-Regel wird automatisch berechnet.">
+<meta property="og:url" content="https://adr-scan.ch/"><meta property="og:image" content="https://adr-scan.ch/icon-512.png"><meta property="og:locale" content="de_CH">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ADR Scan","applicationCategory":"BusinessApplication","operatingSystem":"Web, iOS, Android","url":"https://adr-scan.ch/","description":"Beförderungspapier für Gefahrgut in Kleinmengen erstellen und die 1000-Punkte-Regel nach ADR/SDR 1.1.3.6 automatisch berechnen.","inLanguage":"de-CH","offers":{"@type":"Offer","price":"0","priceCurrency":"CHF"}}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<noscript><div style="padding:24px;font-family:sans-serif;max-width:700px;margin:auto"><h1>ADR Scan – Beförderungspapier für Gefahrgut</h1><p>Gefahrgut scannen, die 1000-Punkte-Regel (ADR 1.1.3.6) automatisch berechnen und das Beförderungspapier als PDF erstellen. Bitte JavaScript aktivieren, um die App zu nutzen.</p><p><a href="/produkte/">Alle Produkte mit UN-Nummer und Freimenge</a> · <a href="/1000-punkte-regel/">1000-Punkte-Regel mit Rechner</a></p></div></noscript>
 
 <svg width="0" height="0" style="position:absolute">
   <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></symbol>
@@ -122,6 +129,7 @@
       <div id="adminBox"></div>
       <div class="mcard">
         <div class="mhd" data-i18n="mTools">Werkzeuge</div>
+        <a class="rowbtn" href="/produkte/" style="text-decoration:none"><svg class="i"><use href="#i-search"/></svg><span class="t" data-i18n="mGuide">Produkt-Infos &amp; 1000-Punkte-Rechner</span></a>
         <button class="rowbtn" onclick="showLabels()"><svg class="i"><use href="#i-qr"/></svg><span class="t" data-i18n="printLabels">QR-Etiketten drucken</span></button>
         <details class="var"><summary id="learnSum"></summary>
           <div class="note" data-i18n="copyNote"></div>

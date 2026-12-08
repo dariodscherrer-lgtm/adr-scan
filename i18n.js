@@ -295,6 +295,7 @@ const I18N = {
   mTools:       ['Werkzeuge', 'Outils', 'Strumenti', 'Tools'],
   mFirm:        ['Firma', 'Entreprise', 'Azienda', 'Company'],
   mOverview:    ['Übersicht (alles auf einen Blick)', 'Vue d’ensemble', 'Panoramica', 'Overview'],
+  mGuide:       ['Produkt-Infos & 1000-Punkte-Rechner', 'Infos produits & calculateur 1000 points', 'Info prodotti & calcolatore 1000 punti', 'Product info & 1000-point calculator'],
 };
 
 // Sprache der App: gespeicherte Wahl, sonst Handysprache, sonst Deutsch
