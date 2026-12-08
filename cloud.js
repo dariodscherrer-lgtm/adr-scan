@@ -283,12 +283,11 @@ function renderAccount() {
   } else {
     a.innerHTML = `<div class="acct"><div class="t"><b>${t('demoBanner')}</b></div><button onclick="closeOv('menuOv');showAuth('start')">${t('loginBtn')}</button></div>`;
   }
-  let h = '';
-  if (MODE === 'firm' && LOCS.length) { const l = curLoc(); h += rowbtn("closeOv('menuOv');openLocPicker()", 'search', t('locChange'), l ? esc(l.name) : t('locNone')); }
-  if (MODE === 'firm' && !isView()) h += rowbtn('openArchive()', 'doc', t('archive'));
+  let f = '', h = '', su = '';
+  if (MODE === 'firm' && LOCS.length) { const l = curLoc(); f += rowbtn("closeOv('menuOv');openLocPicker()", 'search', t('locChange'), l ? esc(l.name) : t('locNone')); }
+  if (MODE === 'firm' && !isView()) f += rowbtn('openArchive()', 'doc', t('archive'));
   if (isAdmin() && MODE === 'firm') {
-    h += `<span class="lbl">${t('adminArea')}</span>` +
-      rowbtn("makeInvite('worker')", 'qr', t('invWorker')) +
+    h += rowbtn("makeInvite('worker')", 'qr', t('invWorker')) +
       rowbtn("makeInvite('admin')", 'plus', t('invAdmin')) +
       rowbtn('openMembers()', 'gear', t('membersT', { x: '…' })) +
       rowbtn("closeOv('menuOv');openLocAdmin()", 'search', t('locsT', { x: LOCS.length })) +
@@ -296,8 +295,8 @@ function renderAccount() {
       `<label class="rowbtn">${ic('plus')}<span class="t">${t('importList')}<small>${t('importNote')}</small></span><input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importProducts(this)"></label>` +
       rowbtn('saveFirmAddress()', 'check', t('saveFirmAddr'));
   }
-  if (isSuper()) h += `<span class="lbl">${t('superAdmin')}</span>` + (isView() ? rowbtn('pickViewFirm()', 'search', t('firmSwitch'), esc(firm().name)) : '') + rowbtn('openDash()', 'gear', 'Übersicht (Super-Admin)') + rowbtn('openStats()', 'search', t('statsT')) + rowbtn('openFirms()', 'gear', t('firmsT', { x: '…' })) + rowbtn('newFirmForm()', 'plus', t('newFirm'));
-  ad.innerHTML = h + ownRows();
+  if (isSuper()) su += rowbtn('openDash()', 'gear', t('mOverview')) + (isView() ? rowbtn('pickViewFirm()', 'search', t('firmSwitch'), esc(firm().name)) : '') + rowbtn('openStats()', 'search', t('statsT')) + rowbtn('openFirms()', 'gear', t('firmsT', { x: '…' })) + rowbtn('newFirmForm()', 'plus', t('newFirm'));
+  ad.innerHTML = mcard(t('superAdmin'), su) + mcard(MODE === 'firm' ? esc(firm().name) : t('mFirm'), f) + mcard(t('adminArea'), h) + ownRows();
 }
 
 function showLink(link, note) {
@@ -486,16 +485,16 @@ async function superExport(fid, name) {
 // ---------- Eigene Produktliste (privat, nur auf diesem Handy, nichts geht in die Datenbank) ----------
 function ownRows() {
   const has = gstore.get('ownList', []).length;
-  let h = `<span class="lbl">${t('ownT')}</span>` +
-    `<label class="rowbtn">${ic('plus')}<span class="t">${t('ownUpload')}<small>${t('ownNote')}</small></span><input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importOwn(this)"></label>`;
+  let h = `<label class="rowbtn">${ic('plus')}<span class="t">${t('ownUpload')}<small>${t('ownNote')}</small></span><input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importOwn(this)"></label>`;
   if (MODE === 'own') h += rowbtn('exportProducts()', 'print', t('ownDownload'));
   else {
     if (has) h += rowbtn('startOwn(true)', 'check', t('ownUse'), t('ownSub', { x: has }));
     h += rowbtn('exportProducts()', 'print', t('ownTemplate'));
   }
   if (has) h += rowbtn('deleteOwn()', 'trash', t('ownDelete'));
-  return h;
+  return mcard(t('ownT'), h);
 }
+const mcard = (title, inner) => inner ? `<div class="mcard"><div class="mhd">${title}</div>${inner}</div>` : '';
 async function importOwn(inp) {
   const f = inp.files[0]; inp.value = ''; if (!f) return;
   try {

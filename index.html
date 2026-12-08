@@ -100,24 +100,39 @@
 <div class="ov" id="dlgOv"><div class="sheet" id="dlgSheet"></div></div>
 
 <!-- Menü -->
-<div class="ov" id="menuOv"><div class="sheet">
+<div class="ov" id="menuOv"><div class="sheet menu">
   <div class="grab"></div>
   <h2 data-i18n="settings">Einstellungen</h2>
   <div id="acctBox"></div>
-  <span class="lbl" data-i18n="appLang">Sprache der App</span><div class="inp"><select id="sLang" class="sel"></select></div>
-  <span class="lbl" data-i18n="paperLangDef">Standard-Sprache Beförderungspapier</span><div class="inp"><select id="sPlang" class="sel"></select></div>
-  <button class="btn dark" onclick="showLabels()"><svg class="i"><use href="#i-qr"/></svg> <span data-i18n="printLabels">QR-Etiketten drucken</span></button>
-  <span class="lbl" data-i18n="sender">Absender</span><div class="inp"><textarea id="sAbs" rows="3" style="flex:1;border:0;background:transparent;font:inherit;font-size:15px;padding:12px 0;resize:vertical"></textarea></div>
-  <span class="lbl" data-i18n="consignee">Empfänger</span><div class="inp"><textarea id="sEmp" rows="3" style="flex:1;border:0;background:transparent;font:inherit;font-size:15px;padding:12px 0;resize:vertical"></textarea></div>
-  <span class="lbl" data-i18n="carrier">Beförderer</span><div class="inp"><textarea id="sBef" rows="3" style="flex:1;border:0;background:transparent;font:inherit;font-size:15px;padding:12px 0;resize:vertical"></textarea></div>
-  <details class="var"><summary id="learnSum"></summary>
-    <div class="note" data-i18n="copyNote"></div>
-    <textarea id="learnTxt" rows="4" style="width:100%;font-size:12px;margin-top:8px;border-radius:10px;border:1px solid var(--line);padding:8px"></textarea>
-    <button class="btn ghost" style="background:#fff" onclick="importLearned()" data-i18n="importBtn">Einfügen übernehmen</button>
-  </details>
-  <div id="adminBox"></div>
-  <div class="note" id="masterNote"></div>
-  <button class="btn pri" onclick="saveSettings()" data-i18n="save">Speichern</button>
+  <div class="mgrid">
+    <div class="mcol">
+      <div class="mcard">
+        <div class="mhd" data-i18n="mGeneral">Allgemein</div>
+        <span class="lbl" data-i18n="appLang">Sprache der App</span><div class="inp"><select id="sLang" class="sel"></select></div>
+        <span class="lbl" data-i18n="paperLangDef">Standard-Sprache Beförderungspapier</span><div class="inp"><select id="sPlang" class="sel"></select></div>
+      </div>
+      <div class="mcard">
+        <div class="mhd" data-i18n="mAddr">Adressen auf dem Papier</div>
+        <span class="lbl" data-i18n="sender">Absender</span><textarea id="sAbs" class="ta" rows="3"></textarea>
+        <span class="lbl" data-i18n="consignee">Empfänger</span><textarea id="sEmp" class="ta" rows="3"></textarea>
+        <span class="lbl" data-i18n="carrier">Beförderer</span><textarea id="sBef" class="ta" rows="3"></textarea>
+      </div>
+    </div>
+    <div class="mcol">
+      <div id="adminBox"></div>
+      <div class="mcard">
+        <div class="mhd" data-i18n="mTools">Werkzeuge</div>
+        <button class="rowbtn" onclick="showLabels()"><svg class="i"><use href="#i-qr"/></svg><span class="t" data-i18n="printLabels">QR-Etiketten drucken</span></button>
+        <details class="var"><summary id="learnSum"></summary>
+          <div class="note" data-i18n="copyNote"></div>
+          <textarea id="learnTxt" rows="4" style="width:100%;font-size:12px;margin-top:8px;border-radius:10px;border:1px solid var(--line);padding:8px"></textarea>
+          <button class="btn ghost" style="background:#fff" onclick="importLearned()" data-i18n="importBtn">Einfügen übernehmen</button>
+        </details>
+        <div class="note" id="masterNote"></div>
+      </div>
+    </div>
+  </div>
+  <div class="msave"><button class="btn pri" onclick="saveSettings()" data-i18n="save">Speichern</button></div>
 </div></div>
 
 <div class="toast" id="toast"></div>

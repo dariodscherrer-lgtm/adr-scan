@@ -289,6 +289,12 @@ const I18N = {
   deskAll:      ['Alle', 'Tous', 'Tutti', 'All'],
   deskInLoad:   ['In Ladung', 'Dans le chargement', 'Nel carico', 'In load'],
   deskBig:      ['Gross ansehen', 'Agrandir', 'Ingrandisci', 'Full view'],
+  // Einstellungen
+  mGeneral:     ['Allgemein', 'Général', 'Generale', 'General'],
+  mAddr:        ['Adressen auf dem Papier', 'Adresses sur le document', 'Indirizzi sul documento', 'Addresses on the paper'],
+  mTools:       ['Werkzeuge', 'Outils', 'Strumenti', 'Tools'],
+  mFirm:        ['Firma', 'Entreprise', 'Azienda', 'Company'],
+  mOverview:    ['Übersicht (alles auf einen Blick)', 'Vue d’ensemble', 'Panoramica', 'Overview'],
 };
 
 // Sprache der App: gespeicherte Wahl, sonst Handysprache, sonst Deutsch
