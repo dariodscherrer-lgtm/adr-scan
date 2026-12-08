@@ -140,6 +140,8 @@ details.var summary::-webkit-details-marker{display:none}
 #qr-shaded-region div{background:var(--orange)!important}
 .scan .bot{position:absolute;bottom:0;left:0;right:0;z-index:3;padding:20px 16px calc(20px + var(--safeB));background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;text-align:center}
 .scan .msg{font-size:15px;margin-bottom:12px;color:#e6e6e6}
+.scan .scanbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.scan .photo.ocr{background:var(--orange);color:var(--ink);border:0;font:inherit;font-weight:700;cursor:pointer}
 .scan .photo{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);backdrop-filter:blur(8px);color:#fff;border-radius:99px;padding:12px 18px;font-weight:700;font-size:15px}
 
 /* Toast + Dialog */
