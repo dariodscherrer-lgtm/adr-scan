@@ -328,18 +328,15 @@ window.addEventListener('resize', fitPaper);
 })();
 
 function loadScript(src){ return new Promise((ok, no) => { if (document.querySelector('script[data-src="'+src+'"]')) return ok(); const s = document.createElement('script'); s.src = src; s.dataset.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
-async function savePdf(){
-  const btn = document.getElementById('pdfBtn'); if (btn.disabled) return; btn.disabled = true;
-  toast(t('pdfMaking'));
+// PDF aus der aktuellen Seite erzeugen (wird auch für das Cloud-Archiv verwendet)
+async function makePdfBlob(){
+  await loadScript('html2canvas.min.js'); await loadScript('jspdf.umd.min.js');
+  const src = document.querySelector('#paper .paper') || document.getElementById('paper');
+  const clone = src.cloneNode(true); const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:-10000px;top:0;width:720px;background:#fff;padding:0';
+  clone.style.zoom = 1; clone.style.width = '720px'; box.appendChild(clone); document.body.appendChild(box);
   try {
-    await loadScript('html2canvas.min.js'); await loadScript('jspdf.umd.min.js');
-    // Seite ohne Zoom in voller Grösse rendern
-    const src = document.querySelector('#paper .paper') || document.getElementById('paper');
-    const clone = src.cloneNode(true); const box = document.createElement('div');
-    box.style.cssText = 'position:fixed;left:-10000px;top:0;width:720px;background:#fff;padding:0';
-    clone.style.zoom = 1; clone.style.width = '720px'; box.appendChild(clone); document.body.appendChild(box);
     const canvas = await html2canvas(box, { scale: 2.5, backgroundColor: '#ffffff', useCORS: true });
-    box.remove();
     const { jsPDF } = window.jspdf; const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
     const m = 10, pw = 210 - 2 * m, ph = 297 - 2 * m, pxPerMm = canvas.width / pw, sliceH = Math.floor(ph * pxPerMm);
     for (let y = 0, page = 0; y < canvas.height; y += sliceH, page++) {
@@ -348,9 +345,17 @@ async function savePdf(){
       if (page) pdf.addPage();
       pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', m, m, pw, h / pxPerMm);
     }
+    return pdf.output('blob');
+  } finally { box.remove(); }
+}
+async function savePdf(){
+  const btn = document.getElementById('pdfBtn'); if (btn.disabled) return; btn.disabled = true;
+  toast(t('pdfMaking'));
+  try {
+    const blob = await makePdfBlob();
     const name = 'Befoerderungspapier_' + (head.datum || new Date().toISOString().slice(0,10)) + (head.fz ? '_' + head.fz.replace(/[^\w-]+/g, '') : '') + '.pdf';
-    const blob = pdf.output('blob'), file = new File([blob], name, { type: 'application/pdf' });
-    if (window.onPaperPrinted) onPaperPrinted();
+    const file = new File([blob], name, { type: 'application/pdf' });
+    if (window.onPaperPrinted) onPaperPrinted(blob);
     if (navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
       try { await navigator.share({ files: [file], title: name }); } catch (e) { /* abgebrochen */ }
     } else {

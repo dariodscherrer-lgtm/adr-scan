@@ -403,3 +403,7 @@ grant execute on function public.open_mode() to anon, authenticated;
 -- ---------- Super-Admin-Übersicht (Migration super_dashboard) ----------
 -- super_overview(): Firmen mit Zahlen, Konten, Login-Status, neueste Papiere (nur Super-Admin)
 -- super_set_open(p_firm): Login aus (offen für Firma) bzw. p_firm = null → Login wieder an
+
+-- ---------- PDF-Archiv in der Cloud (Migrationen papers_pdf_storage, save_paper_null_fix) ----------
+-- papers.pdf_path, privater Speicher-Bucket 'papers' (Ordner = firm_id), save_paper(...) für Mitglieder und offenen Modus,
+-- super_papers(firm) für das Archiv im Super-Admin, open_firm_id()

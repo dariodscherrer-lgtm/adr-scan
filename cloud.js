@@ -245,17 +245,47 @@ window.onLearn = async (code, family) => {
   if (MODE !== 'firm' || !sb || isView()) return;
   try { await sb.from('learned_codes').upsert({ firm_id: firm().id, code, family }); } catch (e) {}   // sonst beim nächsten Sync
 };
-window.onPaperPrinted = () => {
-  if (MODE !== 'firm' || !sb || ARCHIVE_VIEW || isView()) return;
+// Jedes Papier wird gespeichert: Daten + PDF in der Cloud (auch im offenen Modus für die freigegebene Firma)
+const canSavePapers = () => MODE === 'firm' && sb && firm() && (!isView() || isOpen());
+window.onPaperPrinted = (blob) => {
+  if (!canSavePapers() || ARCHIVE_VIEW) return;
   const pts = r2(positions.map(calc).reduce((s, r) => s + (r.punkte || 0), 0));
-  const q = store.get('pendingPapers', []);
-  q.push({ firm_id: firm().id, vehicle: head.fz || '', points: pts, data: { html: document.getElementById('paper').innerHTML, place: head.ort || '', date: head.datum || '', location: (curLoc() || {}).name || '' } });
-  store.set('pendingPapers', q); flushPapers();
+  const rec = { firm_id: firm().id, vehicle: head.fz || '', points: pts,
+    data: { html: document.getElementById('paper').innerHTML, place: head.ort || '', date: head.datum || '', location: (curLoc() || {}).name || '' } };
+  savePaperCloud(rec, blob);
 };
+async function savePaperCloud(rec, blob) {
+  let path = null;
+  try {
+    if (!blob) blob = await makePdfBlob();
+    if (blob && navigator.onLine) {
+      const id = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
+      path = `${rec.firm_id}/${new Date().toISOString().slice(0, 7)}/${id}.pdf`;
+      const { error } = await sb.storage.from('papers').upload(path, blob, { contentType: 'application/pdf' });
+      if (error) { console.warn(error); path = null; }
+    }
+  } catch (e) { console.warn(e); path = null; }
+  rec.pdf_path = path;
+  const q = store.get('pendingPapers', []); q.push(rec); store.set('pendingPapers', q);
+  flushPapers();
+}
 async function flushPapers() {
-  if (MODE !== 'firm' || !sb || isView()) return;
+  if (!canSavePapers()) return;
   const q = store.get('pendingPapers', []); if (!q.length) return;
-  try { const { error } = await sb.from('papers').insert(q); if (error) throw error; store.set('pendingPapers', []); } catch (e) {}
+  const left = [];
+  for (const r of q) {
+    try {
+      const { error } = await sb.rpc('save_paper', { p_firm: r.firm_id, p_vehicle: r.vehicle, p_points: r.points, p_data: r.data, p_pdf: r.pdf_path || null });
+      if (error) throw error;
+    } catch (e) { left.push(r); }
+  }
+  store.set('pendingPapers', left);
+}
+async function openPdf(path) {
+  const w = window.open('', '_blank');
+  const { data, error } = await sb.storage.from('papers').createSignedUrl(path, 600);
+  if (error || !data) { if (w) w.close(); toast(errText(error || {}).replace(/<[^>]+>/g, '')); return; }
+  if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
 }
 const _showPaper = showPaper;
 showPaper = function () { ARCHIVE_VIEW = false; _showPaper(); };
@@ -338,11 +368,11 @@ async function saveFirmAddress() {
 async function openArchive() {
   try {
     const [{ data, error }, mem] = await Promise.all([
-      sb.from('papers').select('id,created_at,vehicle,points,user_id').order('created_at', { ascending: false }).limit(60),
+      sb.from('papers').select('id,created_at,vehicle,points,user_id,pdf_path').order('created_at', { ascending: false }).limit(60),
       sb.from('members').select('user_id,display_name')]);
     if (error) throw error;
     const names = {}; (mem.data || []).forEach(m => names[m.user_id] = m.display_name);
-    info(`<h2>${t('archive')}</h2>` + (data.length ? `<div class="mlist">${data.map(p => `<div class="mrow" onclick="openPaper(${p.id})" style="cursor:pointer"><div class="t"><b>${new Date(p.created_at).toLocaleString(LOCALES[LANG], { dateStyle: 'short', timeStyle: 'short' })}</b> · ${esc(p.vehicle || '–')}<br><small>${esc(names[p.user_id] || t('noName'))} · ${fmt(p.points)} ${t('points')}</small></div>${ic('doc')}</div>`).join('')}</div>` : `<div class="lead">${t('archiveEmpty')}</div>`) +
+    info(`<h2>${t('archive')}</h2>` + (data.length ? `<div class="mlist">${data.map(p => `<div class="mrow" onclick="openPaper(${p.id})" style="cursor:pointer"><div class="t"><b>${new Date(p.created_at).toLocaleString(LOCALES[LANG], { dateStyle: 'short', timeStyle: 'short' })}</b> · ${esc(p.vehicle || '–')}<br><small>${esc(names[p.user_id] || t('noName'))} · ${fmt(p.points)} ${t('points')}</small></div>${p.pdf_path ? `<button onclick="event.stopPropagation();openPdf('${p.pdf_path}')">PDF</button>` : ic('doc')}</div>`).join('')}</div>` : `<div class="lead">${t('archiveEmpty')}</div>`) +
       `<button class="btn ghost" onclick="closeOv('infoOv')">${t('close')}</button>`);
   } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
 }
@@ -686,9 +716,11 @@ let _paperTracked = false;
 const _showPaper2 = showPaper;
 showPaper = function () { _paperTracked = false; _showPaper2(); };
 const _onPaperPrinted = window.onPaperPrinted;
-window.onPaperPrinted = () => {
-  if (!ARCHIVE_VIEW && !_paperTracked) { _paperTracked = true; track('paper'); }   // ein Papier zählt nur einmal, auch wenn PDF und Druck
-  _onPaperPrinted();
+window.onPaperPrinted = (blob) => {
+  if (ARCHIVE_VIEW) return;
+  if (_paperTracked) return;            // ein Papier zählt und speichert nur einmal, auch wenn PDF und Druck
+  _paperTracked = true; track('paper');
+  _onPaperPrinted(blob);
 };
 setTimeout(() => track('open'), 2500);
 setInterval(() => { if (document.visibilityState === 'visible') track('ping'); }, 60000);
@@ -763,7 +795,7 @@ async function drawDash() {
     </div>`;
     const firmCards = o.firms.map(f => `<div class="dcard">
       <div class="dfirm"><div><b>${esc(f.name)}</b><small>zuletzt aktiv: ${fmtAgo(f.last_seen)}</small></div>
-        <button class="btn pri sm" onclick="dashView('${f.id}')">Ansehen</button></div>
+        <span class="dfbtns"><button class="btn ghost sm" onclick="dashArchive('${f.id}','${esc(f.name).replace(/'/g, '')}')">Archiv</button><button class="btn pri sm" onclick="dashView('${f.id}')">Ansehen</button></span></div>
       <div class="dgrid">
         <div><b>${f.products}</b><span>Produkte</span></div><div><b>${f.locations}</b><span>Standorte</span></div>
         <div><b>${f.admins}</b><span>Admins</span></div><div><b>${f.workers}</b><span>Arbeiter</span></div>
@@ -771,7 +803,7 @@ async function drawDash() {
         <div><b>${f.papers_db}</b><span>im Archiv</span></div><div><b>${f.invites}</b><span>Einladungen</span></div>
       </div></div>`).join('');
     const locs = s.locs.length ? s.locs.slice(0, 10).map(l => `<div class="drow"><span><b>${esc(l.name)}</b><small>${esc(l.firm || 'allgemeine Seite')}</small></span><span>${l.devices} Geräte · ${l.papers} Papiere</span></div>`).join('') : '<div class="dsub">Noch keine Daten.</div>';
-    const recent = o.recent.length ? o.recent.map(r => `<div class="drow"><span><b>${esc(r.firm)}</b><small>${esc(r.location || '')} ${r.vehicle ? '· ' + esc(r.vehicle) : ''}</small></span><span>${fmtDT(r.created_at)} · ${Math.round(r.points)} Pkt.</span></div>`).join('') : '<div class="dsub">Noch keine Papiere im Archiv (bei Login aus werden keine Papiere gespeichert, nur gezählt).</div>';
+    const recent = o.recent.length ? o.recent.map(r => `<div class="drow"><span><b>${esc(r.firm)}</b><small>${esc(r.location || '')} ${r.vehicle ? '· ' + esc(r.vehicle) : ''}</small></span><span>${fmtDT(r.created_at)} · ${Math.round(r.points)} Pkt. ${r.pdf_path ? `<button class="dpdf" onclick="openPdf('${r.pdf_path}')">PDF</button>` : ''}</span></div>`).join('') : '<div class="dsub">Noch keine Papiere im Archiv.</div>';
     document.getElementById('dashBody').innerHTML = `
       <div class="dhead"><div><h1>ADR Scan</h1><small>Super-Admin · Übersicht · ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}</small></div>
         <button class="iconbtn" onclick="drawDash()" aria-label="Aktualisieren">↻</button></div>
@@ -799,6 +831,14 @@ async function drawDash() {
     document.getElementById('dashBody').innerHTML = `<div class="dload">Übersicht konnte nicht geladen werden.<br><small>${esc(errText(e).replace(/<[^>]+>/g, ''))}</small></div>
       <button class="btn pri" onclick="drawDash()">Nochmals versuchen</button><button class="btn ghost" onclick="closeDash()">Zur App</button>`;
   }
+}
+async function dashArchive(fid, name) {
+  try {
+    const { data, error } = await sb.rpc('super_papers', { p_firm: fid, p_limit: 200 }); if (error) throw error;
+    info(`<h2>Archiv · ${esc(name)}</h2><div class="lead">${data.length} Papiere${data.length >= 200 ? ' (neueste 200)' : ''}</div>` +
+      (data.length ? `<div class="mlist">${data.map(p => `<div class="mrow"><div class="t"><b>${fmtDT(p.created_at)}</b> · ${esc(p.vehicle || '–')}<br><small>${esc(p.location || p.place || '')} · ${esc(p.by_name || 'ohne Login')} · ${Math.round(p.points || 0)} Pkt.</small></div>${p.pdf_path ? `<button onclick="openPdf('${p.pdf_path}')">PDF</button>` : '<small>kein PDF</small>'}</div>`).join('')}</div>` : '<div class="lead">Noch keine Papiere gespeichert.</div>') +
+      `<button class="btn ghost" onclick="closeOv('infoOv')">${t('close')}</button>`);
+  } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
 }
 async function dashView(fid) { await startSuperView(fid); closeDash(); }
 function dashQr(link) {
