@@ -28,6 +28,10 @@ async function boot() {
   const url = new URL(location.href);
   const inv = url.searchParams.get('invite');
   if (inv) { gstore.set('pendingInvite', inv); history.replaceState(null, '', location.pathname); }
+  // Firmen-Zugang ohne Login nur über den speziellen Link (z.B. ?zugang=kibag). Normale Besucher sehen die allgemeine Seite.
+  const zug = url.searchParams.get('zugang');
+  if (zug !== null) { gstore.set('openAccess', zug !== 'aus'); history.replaceState(null, '', location.pathname); }
+  if (gstore.get('openAccess', null) === null && gstore.get('openData', null)) gstore.set('openAccess', true);   // Handys, die schon mit KIBAG arbeiten, bleiben dabei
   if (!inv && !gstore.get('pendingInvite', null) && gstore.get('useOwn', false) && gstore.get('ownList', []).length) { startOwn(); return; }   // eigene Liste auf diesem Handy
 
   if (!sb) { startDemo(); return; }
@@ -38,8 +42,8 @@ async function boot() {
   const pending = gstore.get('pendingInvite', null);
   if (pending) { await handleInvite(pending, session); return; }
   if (session || (CTX && CTX.member && !CTX.member._view)) { await startFirm(); return; }
-  if (await startOpenMode()) return;                 // Login ausgeschaltet → direkt die freigegebene Firma
-  if (gstore.get('mode', null) === 'demo') startDemo(); else showAuth('start');
+  if (gstore.get('openAccess', false) && await startOpenMode()) return;   // nur mit Firmen-Link → freigegebene Firma
+  startDemo();                                                            // alle anderen: allgemeine ADR-Scan-Seite
 }
 
 function startDemo() {

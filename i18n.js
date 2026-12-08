@@ -121,7 +121,7 @@ const I18N = {
   textInvalid:['Text ungültig', 'Texte invalide', 'Testo non valido', 'Invalid text'],
 
   // Login, Firma, Verwaltung
-  demoBanner:   ['Demo – Beispielprodukte', 'Démo – produits d’exemple', 'Demo – prodotti di esempio', 'Demo – sample products'],
+  demoBanner:   ['Allgemeine Produktliste', 'Liste de produits générale', 'Elenco prodotti generale', 'General product list'],
   loginBtn:     ['Anmelden', 'Se connecter', 'Accedi', 'Log in'],
   authSub:      ['Melde dich an oder öffne den Einladungslink deiner Firma.', 'Connecte-toi ou ouvre le lien d’invitation de ton entreprise.', 'Accedi o apri il link di invito della tua azienda.', 'Log in or open your company’s invitation link.'],
   email:        ['E-Mail', 'E-mail', 'E-mail', 'Email'],
@@ -132,7 +132,7 @@ const I18N = {
   forgot:       ['Passwort vergessen?', 'Mot de passe oublié ?', 'Password dimenticata?', 'Forgot password?'],
   resetSent:    ['E-Mail zum Zurücksetzen wurde geschickt.', 'E-mail de réinitialisation envoyé.', 'E-mail per reimpostare inviata.', 'Reset email sent.'],
   newPw:        ['Neues Passwort setzen', 'Définir un nouveau mot de passe', 'Imposta nuova password', 'Set new password'],
-  demo:         ['Demo ansehen', 'Voir la démo', 'Vedi demo', 'View demo'],
+  demo:         ['Ohne Anmeldung weiter', 'Continuer sans connexion', 'Continua senza accesso', 'Continue without login'],
   inviteText:   ['Du wurdest zu <b>{x}</b> eingeladen.', 'Tu as été invité·e chez <b>{x}</b>.', 'Sei stato invitato da <b>{x}</b>.', 'You have been invited to <b>{x}</b>.'],
   inviteAdmin:  ['Du wurdest als <b>Admin</b> von <b>{x}</b> eingeladen. Erstelle ein Konto oder melde dich an.', 'Tu as été invité·e comme <b>admin</b> de <b>{x}</b>. Crée un compte ou connecte-toi.', 'Sei stato invitato come <b>admin</b> di <b>{x}</b>. Crea un account o accedi.', 'You have been invited as <b>admin</b> of <b>{x}</b>. Create an account or log in.'],
   yourName:     ['Dein Name', 'Ton nom', 'Il tuo nome', 'Your name'],
