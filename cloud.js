@@ -28,6 +28,7 @@ async function boot() {
   const url = new URL(location.href);
   const inv = url.searchParams.get('invite');
   if (inv) { gstore.set('pendingInvite', inv); history.replaceState(null, '', location.pathname); }
+  if (!inv && !gstore.get('pendingInvite', null) && gstore.get('useOwn', false) && gstore.get('ownList', []).length) { startOwn(); return; }   // eigene Liste auf diesem Handy
 
   if (!sb) { startDemo(); return; }
   sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => showAuth('newpw'), 50); });
@@ -261,7 +262,11 @@ const rowbtn = (fn, icon, title, sub) => `<button class="rowbtn" onclick="${fn}"
 
 function renderAccount() {
   const a = document.getElementById('acctBox'), ad = document.getElementById('adminBox');
-  if (!sb) { a.innerHTML = ''; ad.innerHTML = ''; return; }
+  if (MODE === 'own') {
+    a.innerHTML = `<div class="acct"><div class="t"><b>${t('ownT')}</b>${t('ownSub', { x: PRODUCTS.length })}</div><button onclick="leaveOwn()">${t('ownLeave')}</button></div>`;
+    ad.innerHTML = ownRows(); return;
+  }
+  if (!sb) { a.innerHTML = ''; ad.innerHTML = ownRows(); return; }
   if (MODE === 'firm' && isOpen()) {
     a.innerHTML = `<div class="acct"><div class="t"><b>${esc(firm().name)}</b>${t('openMode')}</div><button onclick="closeOv('menuOv');showAuth('start')">${t('loginBtn')}</button></div>`;
   } else if (MODE === 'firm' && isView()) {
@@ -277,7 +282,7 @@ function renderAccount() {
   let h = '';
   if (MODE === 'firm' && LOCS.length) { const l = curLoc(); h += rowbtn("closeOv('menuOv');openLocPicker()", 'search', t('locChange'), l ? esc(l.name) : t('locNone')); }
   if (MODE === 'firm' && !isView()) h += rowbtn('openArchive()', 'doc', t('archive'));
-  if (isAdmin()) {
+  if (isAdmin() && MODE === 'firm') {
     h += `<span class="lbl">${t('adminArea')}</span>` +
       rowbtn("makeInvite('worker')", 'qr', t('invWorker')) +
       rowbtn("makeInvite('admin')", 'plus', t('invAdmin')) +
@@ -288,7 +293,7 @@ function renderAccount() {
       rowbtn('saveFirmAddress()', 'check', t('saveFirmAddr'));
   }
   if (isSuper()) h += `<span class="lbl">${t('superAdmin')}</span>` + (isView() ? rowbtn('pickViewFirm()', 'search', t('firmSwitch'), esc(firm().name)) : '') + rowbtn('openFirms()', 'gear', t('firmsT', { x: '…' })) + rowbtn('newFirmForm()', 'plus', t('newFirm'));
-  ad.innerHTML = h;
+  ad.innerHTML = h + ownRows();
 }
 
 function showLink(link, note) {
@@ -472,6 +477,47 @@ async function superExport(fid, name) {
     const { data, error } = await sb.rpc('super_firm_products', { p_firm: fid }); if (error) throw error;
     writeProductsXlsx(data || [], 'produktliste-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.xlsx');
   } catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
+}
+
+// ---------- Eigene Produktliste (privat, nur auf diesem Handy, nichts geht in die Datenbank) ----------
+function ownRows() {
+  const has = gstore.get('ownList', []).length;
+  let h = `<span class="lbl">${t('ownT')}</span>` +
+    `<label class="rowbtn">${ic('plus')}<span class="t">${t('ownUpload')}<small>${t('ownNote')}</small></span><input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importOwn(this)"></label>`;
+  if (MODE === 'own') h += rowbtn('exportProducts()', 'print', t('ownDownload'));
+  else {
+    if (has) h += rowbtn('startOwn(true)', 'check', t('ownUse'), t('ownSub', { x: has }));
+    h += rowbtn('exportProducts()', 'print', t('ownTemplate'));
+  }
+  if (has) h += rowbtn('deleteOwn()', 'trash', t('ownDelete'));
+  return h;
+}
+async function importOwn(inp) {
+  const f = inp.files[0]; inp.value = ''; if (!f) return;
+  try {
+    const out = await parseProductsFile(f);
+    dialog(t('ownQ'), t('ownText', { x: out.length }), t('ownUseBtn'), () => {
+      gstore.set('ownList', out); startOwn(true); toast(t('imported', { x: out.length }));
+    });
+  } catch (e) { toast(t('importErr', { x: e.message })); }
+}
+function startOwn(fromMenu) {
+  const list = gstore.get('ownList', []); if (!list.length) return;
+  if (!gstore.get('own_settings', null) && settings && settings.abs !== undefined) gstore.set('own_settings', settings);   // Absender usw. übernehmen
+  MODE = 'own'; gstore.set('useOwn', true); hideAuth();
+  loadScope('own', list, { address: '', paper_lang: (settings && settings.plang) || 'de' });
+  renderFirmBar(); renderLoc();
+  if (fromMenu) { closeOv('menuOv'); closeOv('infoOv'); }
+}
+function leaveOwn() {
+  gstore.set('useOwn', false); MODE = 'demo'; closeOv('menuOv');
+  boot();
+}
+function deleteOwn() {
+  dialog(t('ownDelQ'), t('ownDelText'), t('delete'), () => {
+    gstore.set('ownList', []); gstore.set('own_positions', []);
+    if (MODE === 'own') leaveOwn(); else renderAccount();
+  });
 }
 
 // ---------- Offener Modus (Login ausgeschaltet, Schalter in der Datenbank: app_settings 'open_firm') ----------

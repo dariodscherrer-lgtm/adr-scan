@@ -253,6 +253,22 @@ const I18N = {
                'Check note: calculation of the quantity exemption under ADR 1.1.3.6. Transport category 4 items not subject to ADR are not printed. Special provision 375 applies only up to 5 L/kg per single or inner packaging; the 450-litre rule applies per single packaging. Check packaging, marking, mixed loading, load securing, vehicle equipment, driver training and tunnel route separately.'],
   pChecked:   ['Kontrolliert durch', 'Contrôlé par', 'Controllato da', 'Checked by'],
   pSign:      ['Datum / Unterschrift', 'Date / signature', 'Data / firma', 'Date / signature'],
+  // Eigene Produktliste (privat auf dem Handy)
+  ownT:         ['Eigene Produktliste', 'Ma liste de produits', 'Il mio elenco prodotti', 'My own product list'],
+  ownSub:       ['{x} Produkte · nur auf diesem Handy', '{x} produits · seulement sur ce téléphone', '{x} prodotti · solo su questo telefono', '{x} products · only on this phone'],
+  ownUpload:    ['Eigene Liste hochladen (Excel)', 'Charger ma liste (Excel)', 'Carica il mio elenco (Excel)', 'Upload my own list (Excel)'],
+  ownNote:      ['Bleibt privat auf diesem Handy. Spalten wie in der Vorlage.', 'Reste privée sur ce téléphone. Colonnes comme dans le modèle.', 'Resta privato su questo telefono. Colonne come nel modello.', 'Stays private on this phone. Columns as in the template.'],
+  ownTemplate:  ['Vorlage herunterladen (Excel)', 'Télécharger le modèle (Excel)', 'Scarica il modello (Excel)', 'Download template (Excel)'],
+  ownDownload:  ['Eigene Liste herunterladen (Excel)', 'Télécharger ma liste (Excel)', 'Scarica il mio elenco (Excel)', 'Download my list (Excel)'],
+  ownUse:       ['Eigene Liste verwenden', 'Utiliser ma liste', 'Usa il mio elenco', 'Use my own list'],
+  ownUseBtn:    ['Verwenden', 'Utiliser', 'Usa', 'Use'],
+  ownLeave:     ['Zurück', 'Retour', 'Indietro', 'Back'],
+  ownQ:         ['Eigene Liste verwenden?', 'Utiliser ma liste ?', 'Usare il mio elenco?', 'Use your own list?'],
+  ownText:      ['{x} Produkte gefunden. Sie werden nur auf diesem Handy gespeichert. Die Firmenliste bleibt unverändert, du kannst jederzeit zurückwechseln.', '{x} produits trouvés. Ils sont enregistrés seulement sur ce téléphone. La liste de l’entreprise ne change pas, tu peux revenir à tout moment.', '{x} prodotti trovati. Vengono salvati solo su questo telefono. L’elenco aziendale non cambia, puoi tornare indietro in qualsiasi momento.', '{x} products found. They are saved only on this phone. The company list stays unchanged; you can switch back any time.'],
+  ownDelete:    ['Eigene Liste löschen', 'Supprimer ma liste', 'Elimina il mio elenco', 'Delete my own list'],
+  ownDelQ:      ['Eigene Liste löschen?', 'Supprimer ma liste ?', 'Eliminare il mio elenco?', 'Delete your own list?'],
+  ownDelText:   ['Die eigene Produktliste und die Positionen darin werden von diesem Handy gelöscht.', 'Ta liste et ses positions seront supprimées de ce téléphone.', 'Il tuo elenco e le sue posizioni verranno eliminati da questo telefono.', 'Your list and its entries will be removed from this phone.'],
+  delete:       ['Löschen', 'Supprimer', 'Elimina', 'Delete'],
 };
 
 // Sprache der App: gespeicherte Wahl, sonst Handysprache, sonst Deutsch
