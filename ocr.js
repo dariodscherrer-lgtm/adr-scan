@@ -15,9 +15,9 @@ function loadOcr() {
 }
 
 // Bild vorbereiten: mittleren Bereich, Graustufen, Kontrast, gross genug
-function ocrCanvas(src, w, h, crop) {
+function ocrCanvas(src, w, h, crop, tw) {
   const cw = crop ? w * 0.9 : w, ch = crop ? h * 0.6 : h, cx = (w - cw) / 2, cy = (h - ch) / 2;
-  const scale = Math.min(2.5, 1600 / cw);
+  const scale = Math.min(2.5, (tw || 1400) / cw);
   const c = document.createElement('canvas'); c.width = Math.round(cw * scale); c.height = Math.round(ch * scale);
   const g = c.getContext('2d'); g.drawImage(src, cx, cy, cw, ch, 0, 0, c.width, c.height);
   const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
@@ -75,8 +75,10 @@ async function ocrRun(src, w, h, crop) {
   let text = '';
   try {
     const worker = await loadOcr();
-    const r = await worker.recognize(ocrCanvas(src, w, h, crop));
-    text = r.data.text || '';
+    const r1 = await worker.recognize(ocrCanvas(src, w, h, crop, 1400));   // normale Schrift
+    text = r1.data.text || '';
+    const r2 = await worker.recognize(ocrCanvas(src, w, h, crop, 600));    // grosse Titel-Schrift
+    text += '\n' + (r2.data.text || '');
   } catch (e) { setMsg(t('ocrNA')); return; }
   const hits = ocrMatch(text);
   if (!hits.length) { setMsg(t('ocrNone')); return; }
