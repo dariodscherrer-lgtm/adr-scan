@@ -273,3 +273,12 @@ details.var summary::-webkit-details-marker{display:none}
 .sheet{position:relative}
 .xclose{position:sticky;top:0;float:right;margin:-2px -6px 0 0;z-index:3;width:40px;height:40px;border-radius:99px;border:0;background:var(--bg);color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .xclose svg.i{width:20px;height:20px}
+
+/* Statistik */
+.stiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 12px}
+.stile{background:var(--bg);border-radius:12px;padding:10px 6px;text-align:center}
+.stile b{display:block;font-size:22px;line-height:1.1}
+.stile span{font-size:11px;opacity:.7}
+.stile.hi{background:var(--orange);color:var(--ink)}
+.sbars{display:flex;align-items:flex-end;gap:2px;height:80px;background:var(--bg);border-radius:12px;padding:8px;margin:6px 0 12px}
+.sbars i{flex:1;background:var(--orange);border-radius:2px 2px 0 0;min-height:2px}

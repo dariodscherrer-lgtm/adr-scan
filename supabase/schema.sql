@@ -394,3 +394,8 @@ language sql stable security definer set search_path = public as $$
   from (select (select value from app_settings where key = 'open_firm') as value) s
 $$;
 grant execute on function public.open_mode() to anon, authenticated;
+
+-- ---------- Nutzungs-Statistik ohne Cookies (Migration usage_stats_no_cookies) ----------
+-- Tabellen usage_devices / usage_daily, Funktionen track(device, firm, loc, kind) für anon+authenticated
+-- und super_stats() nur für den Super-Admin. Keine persönlichen Daten, nur zufällige Geräte-IDs.
+-- Vollständiger SQL-Text: siehe Supabase → Database → Migrations → usage_stats_no_cookies

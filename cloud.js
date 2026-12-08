@@ -292,7 +292,7 @@ function renderAccount() {
       `<label class="rowbtn">${ic('plus')}<span class="t">${t('importList')}<small>${t('importNote')}</small></span><input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importProducts(this)"></label>` +
       rowbtn('saveFirmAddress()', 'check', t('saveFirmAddr'));
   }
-  if (isSuper()) h += `<span class="lbl">${t('superAdmin')}</span>` + (isView() ? rowbtn('pickViewFirm()', 'search', t('firmSwitch'), esc(firm().name)) : '') + rowbtn('openFirms()', 'gear', t('firmsT', { x: '…' })) + rowbtn('newFirmForm()', 'plus', t('newFirm'));
+  if (isSuper()) h += `<span class="lbl">${t('superAdmin')}</span>` + (isView() ? rowbtn('pickViewFirm()', 'search', t('firmSwitch'), esc(firm().name)) : '') + rowbtn('openStats()', 'search', t('statsT')) + rowbtn('openFirms()', 'gear', t('firmsT', { x: '…' })) + rowbtn('newFirmForm()', 'plus', t('newFirm'));
   ad.innerHTML = h + ownRows();
 }
 
@@ -667,6 +667,53 @@ async function exportLocs(list, name) {
 async function superExportLocs(fid, name) {
   try { const { data, error } = await sb.rpc('super_firm_locations', { p_firm: fid }); if (error) throw error; exportLocs(data || [], name); }
   catch (e) { toast(errText(e).replace(/<[^>]+>/g, '')); }
+}
+
+
+// ---------- Nutzungs-Statistik (ohne Cookies, ohne persönliche Daten) ----------
+// Gerät = zufällige ID nur in der App. Gemeldet wird: geöffnet, noch aktiv (jede Minute), Papier erstellt.
+const DEVICE = (() => { let d = gstore.get('dev', null); if (!d) { d = 'd' + Math.random().toString(36).slice(2) + Date.now().toString(36); gstore.set('dev', d); } return d; })();
+function track(kind) {
+  if (!sb || !navigator.onLine) return;
+  const f = (MODE === 'firm' && firm()) ? firm().id : null;
+  const l = (MODE === 'firm' && CTX && CTX.member && CTX.member.location_id) || null;
+  sb.rpc('track', { p_device: DEVICE, p_firm: f, p_loc: l, p_kind: kind }).then(() => {}, () => {});
+}
+let _paperTracked = false;
+const _showPaper2 = showPaper;
+showPaper = function () { _paperTracked = false; _showPaper2(); };
+const _onPaperPrinted = window.onPaperPrinted;
+window.onPaperPrinted = () => {
+  if (!ARCHIVE_VIEW && !_paperTracked) { _paperTracked = true; track('paper'); }   // ein Papier zählt nur einmal, auch wenn PDF und Druck
+  _onPaperPrinted();
+};
+setTimeout(() => track('open'), 2500);
+setInterval(() => { if (document.visibilityState === 'visible') track('ping'); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') track('ping'); });
+
+let _statsTimer = null;
+async function openStats() {
+  closeOv('menuOv');
+  const draw = async () => {
+    try {
+      const { data: s, error } = await sb.rpc('super_stats'); if (error) throw error;
+      const max = Math.max(1, ...s.days.map(d => d.devices));
+      const tile = (v, l, hi) => `<div class="stile${hi ? ' hi' : ''}"><b>${v}</b><span>${l}</span></div>`;
+      info(`<h2>${t('statsT')}</h2>
+        <div class="stiles">${tile(s.online, t('statsNow'), true)}${tile(s.today, t('statsToday'))}${tile(s.week, t('statsWeek'))}${tile(s.month, t('statsMonth'))}</div>
+        <span class="lbl">${t('statsPapers')}</span>
+        <div class="stiles">${tile(s.p_today, t('statsToday'))}${tile(s.p_week, t('statsWeek'))}${tile(s.p_month, t('statsMonth'))}${tile(s.total, t('statsTotal'))}</div>
+        <span class="lbl">${t('statsDaily')}</span>
+        <div class="sbars">${s.days.map(d => `<i title="${d.day}: ${d.devices} / ${d.papers}" style="height:${Math.round(d.devices / max * 100)}%"></i>`).join('')}</div>
+        <span class="lbl">${t('statsByLoc')}</span>
+        ${s.locs.length ? `<div class="mlist">${s.locs.map(l => `<div class="mrow"><div class="t"><b>${esc(l.name)}</b><br><small>${esc(l.firm || '')}</small></div><small>${l.devices} ${t('statsDevices')} · ${l.papers} ${t('statsPapersShort')}</small></div>`).join('')}</div>` : `<div class="lead">${t('statsEmpty')}</div>`}
+        <div class="lead" style="font-size:12px">${t('statsNote')}</div>
+        <button class="btn ghost" onclick="closeOv('infoOv')">${t('close')}</button>`);
+    } catch (e) { clearInterval(_statsTimer); toast(errText(e).replace(/<[^>]+>/g, '')); }
+  };
+  await draw();
+  clearInterval(_statsTimer);
+  _statsTimer = setInterval(() => { if (document.getElementById('infoOv').classList.contains('open') && document.querySelector('#infoSheet .stiles')) draw(); else clearInterval(_statsTimer); }, 15000);
 }
 
 boot();

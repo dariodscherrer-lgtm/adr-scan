@@ -269,6 +269,20 @@ const I18N = {
   ownDelQ:      ['Eigene Liste löschen?', 'Supprimer ma liste ?', 'Eliminare il mio elenco?', 'Delete your own list?'],
   ownDelText:   ['Die eigene Produktliste und die Positionen darin werden von diesem Handy gelöscht.', 'Ta liste et ses positions seront supprimées de ce téléphone.', 'Il tuo elenco e le sue posizioni verranno eliminati da questo telefono.', 'Your list and its entries will be removed from this phone.'],
   delete:       ['Löschen', 'Supprimer', 'Elimina', 'Delete'],
+  // Statistik
+  statsT:       ['Statistik', 'Statistiques', 'Statistiche', 'Statistics'],
+  statsNow:     ['jetzt online', 'en ligne', 'online ora', 'online now'],
+  statsToday:   ['heute', 'aujourd’hui', 'oggi', 'today'],
+  statsWeek:    ['7 Tage', '7 jours', '7 giorni', '7 days'],
+  statsMonth:   ['30 Tage', '30 jours', '30 giorni', '30 days'],
+  statsTotal:   ['Geräte total', 'appareils total', 'dispositivi totali', 'devices total'],
+  statsPapers:  ['Papiere', 'Documents', 'Documenti', 'Papers'],
+  statsPapersShort: ['Papiere', 'doc.', 'doc.', 'papers'],
+  statsDevices: ['Geräte', 'appareils', 'dispositivi', 'devices'],
+  statsDaily:   ['Geräte pro Tag (30 Tage)', 'Appareils par jour (30 jours)', 'Dispositivi al giorno (30 giorni)', 'Devices per day (30 days)'],
+  statsByLoc:   ['Nach Standort (30 Tage)', 'Par site (30 jours)', 'Per sede (30 giorni)', 'By location (30 days)'],
+  statsEmpty:   ['Noch keine Daten.', 'Pas encore de données.', 'Ancora nessun dato.', 'No data yet.'],
+  statsNote:    ['Ohne Cookies und ohne persönliche Daten: gezählt werden nur zufällige Geräte-IDs. Aktualisiert sich alle 15 Sekunden.', 'Sans cookies ni données personnelles : seuls des identifiants d’appareil aléatoires sont comptés. Mise à jour toutes les 15 secondes.', 'Senza cookie né dati personali: vengono contati solo ID casuali dei dispositivi. Aggiornamento ogni 15 secondi.', 'No cookies, no personal data: only random device IDs are counted. Refreshes every 15 seconds.'],
 };
 
 // Sprache der App: gespeicherte Wahl, sonst Handysprache, sonst Deutsch
