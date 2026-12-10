@@ -1,7 +1,6 @@
 {
   "name": "ADR Scan – Beförderungspapier",
   "short_name": "ADR Scan",
-  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

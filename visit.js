@@ -8,6 +8,8 @@
   function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
   function source() {
     var q; try { q = new URL(href).searchParams; } catch (e) { q = new URLSearchParams(''); }
+    if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone)
+      return q.get('zugang') ? 'App (Startbildschirm, ' + q.get('zugang').slice(0, 20) + ')' : 'App (Startbildschirm)';
     var tag = q.get('utm_source') || q.get('src') || q.get('quelle');
     if (tag) return tag.slice(0, 40);
     if (q.get('zugang')) return 'Firmen-Link (' + q.get('zugang').slice(0, 20) + ')';
