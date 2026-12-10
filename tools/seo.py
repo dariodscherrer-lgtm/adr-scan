@@ -75,6 +75,7 @@ def page(path, title, desc, body, jsonld=None):
 <meta property="og:url" content="{url}"><meta property="og:image" content="{SITE}/icon-512.png"><meta property="og:locale" content="de_CH">
 <link rel="icon" href="/icon-192.png"><meta name="theme-color" content="#16171a">
 <style>{CSS}</style>{ld}
+<script src="/visit.js" defer></script>
 </head>
 <body>
 <header><div class="in"><a href="/" class="logo">ADR</a><a href="/">ADR Scan</a>

@@ -804,6 +804,13 @@ async function drawDash() {
       </div></div>`).join('');
     const locs = s.locs.length ? s.locs.slice(0, 10).map(l => `<div class="drow"><span><b>${esc(l.name)}</b><small>${esc(l.firm || 'allgemeine Seite')}</small></span><span>${l.devices} Geräte · ${l.papers} Papiere</span></div>`).join('') : '<div class="dsub">Noch keine Daten.</div>';
     const recent = o.recent.length ? o.recent.map(r => `<div class="drow"><span><b>${esc(r.firm)}</b><small>${esc(r.location || '')} ${r.vehicle ? '· ' + esc(r.vehicle) : ''}</small></span><span>${fmtDT(r.created_at)} · ${Math.round(r.points)} Pkt. ${r.pdf_path ? `<button class="dpdf" onclick="openPdf('${r.pdf_path}')">PDF</button>` : ''}</span></div>`).join('') : '<div class="dsub">Noch keine Papiere im Archiv.</div>';
+    const srcs = s.sources || [], regs = s.regions || [], rec = s.recent || [];
+    const maxS = Math.max(1, ...srcs.map(x => x.visits));
+    const srcCard = `<div class="dcard"><div class="dtitle">Woher kommen die Besucher? (30 Tage)</div>
+      ${srcs.length ? srcs.map(x => `<div class="dsrc"><span><b>${esc(x.source)}</b><small>${x.devices} Geräte${x.today ? ` · ${x.today} heute` : ''}</small></span><i style="width:${Math.max(4, Math.round(x.visits / maxS * 100))}%"></i><em>${x.visits}</em></div>`).join('') : '<div class="dsub">Noch keine Daten – wird ab jetzt gesammelt.</div>'}
+      ${regs.length ? `<div class="dtitle" style="margin-top:14px">Region (nach Zeitzone)</div><div class="dregs">${regs.map(x => `<span>${esc(x.region)} <b>${x.devices}</b></span>`).join('')}</div>` : ''}
+      ${rec.length ? `<div class="dtitle" style="margin-top:14px">Letzte Besuche</div>${rec.map(r => `<div class="drow"><span><b>${esc(r.source)}</b><small>${esc(r.region || '')} · ${esc(r.page || '/')}</small></span><span>${fmtAgo(r.at)}</span></div>`).join('')}` : ''}
+      <div class="dsub">Tipp: Eigene Links markieren mit <code>?src=</code>, z. B. adr-scan.ch/?src=flyer oder ?src=mail-kibag – dann siehst du hier genau, was wirkt.</div></div>`;
     document.getElementById('dashBody').innerHTML = `
       <div class="dhead"><div><h1>ADR Scan</h1><small>Super-Admin · Übersicht · ${new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}</small></div>
         <button class="iconbtn" onclick="drawDash()" aria-label="Aktualisieren">↻</button></div>
@@ -815,6 +822,7 @@ async function drawDash() {
       ${loginCard}
       <div class="dtitle">Firmen (${o.firms.length})</div>${firmCards}
       <button class="btn ghost" onclick="openFirms()">Firmen verwalten (Links, Import/Export, neue Firma)</button>
+      ${srcCard}
       <div class="dcard"><div class="dtitle">Aktivste Standorte (30 Tage)</div>${locs}</div>
       <div class="dcard"><div class="dtitle">Neueste Papiere</div>${recent}</div>
       <div class="dcard"><div class="dtitle">Konten & System</div>
