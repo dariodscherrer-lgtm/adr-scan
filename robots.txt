@@ -1,6 +1,2 @@
 User-agent: *
-Allow: /
-Disallow: /supabase/
-Disallow: /tools/
-
-Sitemap: https://adr-scan.ch/sitemap.xml
+Disallow: /
